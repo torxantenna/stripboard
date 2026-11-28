@@ -3,6 +3,7 @@ import { randomLayout, type AnnealStatus } from '../core/anneal';
 import { computeMetrics, costOf, evaluate, isClean } from '../core/cost';
 import { routeFromSolution } from '../core/solution';
 import { clampToBoard, FOOTPRINT_HELP, geometry, rotationsFor } from '../core/footprints';
+import { fitToLayout, type FixedSolution } from '../core/fit';
 import { parseNetlist } from '../core/netlist/parse';
 import { autoBoardSize, makeProblem } from '../core/problem';
 import { Rng } from '../core/rng';
@@ -55,6 +56,8 @@ interface Settings {
   perf: PerfOptions;
   boardMode: 'auto' | 'custom';
   customBoard: BoardSize;
+  /** Move a finished layout to the corner and shrink the board to it. */
+  trimBoard: boolean;
   weights: CostWeights;
 }
 
@@ -70,6 +73,7 @@ const DEFAULT_SETTINGS: Settings = {
   perf: DEFAULT_PERF,
   boardMode: 'auto',
   customBoard: { strips: 20, holes: 30 },
+  trimBoard: true,
   weights: DEFAULT_WEIGHTS,
 };
 
@@ -82,11 +86,21 @@ interface FixedRoute {
 
 const layoutKey = (l: Layout) => JSON.stringify(l.map((p) => [p.x, p.y, p.rot, p.span]));
 
+/**
+ * Board trimmed to a finished layout. It applies only while the optimiser's own board
+ * (`key`: netlist, board type and search size) is unchanged.
+ */
+interface Trim {
+  key: string;
+  board: BoardSize;
+}
+
 interface Saved {
   source: string;
   placements: Record<string, Placement>;
   settings: Settings;
   fixedRoute?: FixedRoute | null;
+  trim?: Trim | null;
 }
 
 function loadSaved(): Saved | null {
@@ -139,6 +153,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(saved?.settings ?? DEFAULT_SETTINGS);
   const [placements, setPlacements] = useState<Record<string, Placement>>(saved?.placements ?? {});
   const [fixedRoute, setFixedRoute] = useState<FixedRoute | null>(saved?.fixedRoute ?? null);
+  const [trim, setTrim] = useState<Trim | null>(saved?.trim ?? null);
   const [netlistOpen, setNetlistOpen] = useState(() => loadUi().netlistOpen ?? true);
   const [selected, setSelected] = useState<number | null>(null);
   const [hoverNet, setHoverNet] = useState<string | null>(null);
@@ -161,13 +176,21 @@ export function App() {
     if (parsed.netlist) setNetlist(parsed.netlist);
   }, [parsed]);
 
-  const board: BoardSize | null = useMemo(() => {
+  // The optimiser searches on this board; a finished layout is shown on a board trimmed to it.
+  const searchBoard: BoardSize | null = useMemo(() => {
     if (!netlist) return null;
     if (settings.boardMode === 'custom') return settings.customBoard;
     return netlist.board ?? autoBoardSize(netlist);
   }, [netlist, settings.boardMode, settings.customBoard]);
-
-  const problem = useMemo(() => (netlist && board ? makeProblem(netlist, board) : null), [netlist, board]);
+  const searchProblem = useMemo(() => (netlist && searchBoard ? makeProblem(netlist, searchBoard) : null), [netlist, searchBoard]);
+  const trimKey = useMemo(() => JSON.stringify([netlist, searchBoard, settings.boardType]), [netlist, searchBoard, settings.boardType]);
+  const trimmed = !!(settings.trimBoard && !running && trim && trim.key === trimKey);
+  const trimBoard = trimmed ? trim!.board : null;
+  const problem = useMemo(
+    () => (netlist && trimBoard ? makeProblem(netlist, trimBoard) : searchProblem),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [netlist, searchProblem, trimBoard?.holes, trimBoard?.strips],
+  );
 
   // Layout = saved placement per ref when still valid, else a deterministic random spot.
   const layout: Layout | null = useMemo(() => {
@@ -208,13 +231,13 @@ export function App() {
   useEffect(() => {
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ source, placements, settings, fixedRoute } satisfies Saved));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ source, placements, settings, fixedRoute, trim } satisfies Saved));
       } catch {
         /* storage unavailable: fine */
       }
     }, 300);
     return () => clearTimeout(t);
-  }, [source, placements, settings, fixedRoute]);
+  }, [source, placements, settings, fixedRoute, trim]);
 
   useEffect(() => {
     try {
@@ -240,11 +263,32 @@ export function App() {
   }, []);
 
   /**
+   * Show a finished layout (from the annealer or clingo): moved to the board's corner, and
+   * on a board trimmed to it when that setting is on. Returns what is now shown.
+   */
+  const finish = useCallback(
+    (l: Layout, sol?: FixedSolution, trimOn = settings.trimBoard) => {
+      if (!netlist || !searchBoard || !searchProblem) return null;
+      const refs = netlist.components.map((c) => c.ref);
+      const f = trimOn ? fitToLayout(netlist, searchBoard, l, routeOpts, settings.weights, sol) : null;
+      const shown = f?.layout ?? l;
+      const solution = f ? f.solution : sol;
+      applyLayout(refs, shown);
+      setFixedRoute(solution ? { key: layoutKey(shown), cuts: solution.cuts, links: solution.links } : null);
+      setTrim(f ? { key: trimKey, board: f.board } : null);
+      return { layout: shown, problem: f ? makeProblem(netlist, f.board) : searchProblem };
+    },
+    [netlist, searchBoard, searchProblem, settings.trimBoard, settings.weights, routeOpts, trimKey, applyLayout],
+  );
+
+  /**
    * Run the annealer. Restarts are spread over several Web Workers (one per spare CPU core)
    * with different seeds; the best layout found by any of them is shown live.
    */
   const run = useCallback(
     (fromCurrent: boolean) => {
+      // Always search on the full board; the result is trimmed again when the run ends.
+      const problem = searchProblem;
       if (!problem || !layout) return;
       stop();
       const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2;
@@ -276,7 +320,8 @@ export function App() {
             return;
           }
           st[k] = { progress: m.status.progress, best: m.status.bestCost, current: m.status.currentCost, done: m.type === 'done', restart: m.status.restart };
-          if (m.best && m.best.cost < globalBest) {
+          // A worker's final layout is moved to the corner at equal cost, so take ties then.
+          if (m.best && (m.best.cost < globalBest || (m.type === 'done' && m.best.cost <= globalBest))) {
             globalBest = m.best.cost;
             bestLayout = m.best.layout;
             applyLayout(refs, m.best.layout);
@@ -291,10 +336,11 @@ export function App() {
           if (allDone) {
             const secs = (performance.now() - t0) / 1000;
             setElapsed(secs);
-            if (bestLayout) {
-              const ev = evaluate(problem, bestLayout, routeOpts, settings.weights);
-              const ok = verifyRoute(problem, bestLayout, ev.route, routeOpts).ok;
-              setSaSnap({ layout: bestLayout, metrics: ev.metrics, clean: isClean(ev.metrics) && ok, seconds: secs });
+            const shown = bestLayout && finish(bestLayout);
+            if (shown) {
+              const ev = evaluate(shown.problem, shown.layout, routeOpts, settings.weights);
+              const ok = verifyRoute(shown.problem, shown.layout, ev.route, routeOpts).ok;
+              setSaSnap({ layout: shown.layout, metrics: ev.metrics, clean: isClean(ev.metrics) && ok, seconds: secs });
             }
             workersRef.current = [];
             setRunning(false);
@@ -320,19 +366,20 @@ export function App() {
       workersRef.current = workers;
       setWorkerCount(n);
     },
-    [problem, layout, settings, routeOpts, stop, applyLayout],
+    [searchProblem, layout, settings, routeOpts, stop, applyLayout, finish],
   );
 
   // Stop when the problem changes under a running optimiser; auto-run after loading an example.
+  // (Trimming the board after a run changes only the board shown, not the search problem.)
   useEffect(() => {
     setSaSnap(null);
     if (workersRef.current.length) stop();
-    if (autoRun.current && problem) {
+    if (autoRun.current && searchProblem) {
       autoRun.current = false;
       run(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [problem]);
+  }, [searchProblem]);
 
   useEffect(() => () => workersRef.current.forEach((w) => w.terminate()), []);
 
@@ -416,7 +463,7 @@ export function App() {
 
   const exportSheet = () => sheet && downloadText(buildSheetText(sheet), `${settings.boardType}-build-sheet.txt`);
   const saveProject = () =>
-    downloadText(JSON.stringify({ format: 'stripboard-project', version: 1, source, placements, settings, fixedRoute }, null, 2), 'stripboard-project.json', 'application/json');
+    downloadText(JSON.stringify({ format: 'stripboard-project', version: 1, source, placements, settings, fixedRoute, trim }, null, 2), 'stripboard-project.json', 'application/json');
   const loadProject = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
@@ -425,6 +472,7 @@ export function App() {
       setSource(data.source);
       setPlacements(data.placements ?? {});
       setFixedRoute(data.fixedRoute ?? null);
+      setTrim(data.trim ?? null);
       setSettings(mergeSettings(data.settings));
     } catch (e) {
       alert(`Could not load project: ${(e as Error).message}`);
@@ -588,9 +636,9 @@ export function App() {
             <span>Board size</span>
             <select
               value={settings.boardMode}
-              onChange={(e) => setSettings((s) => ({ ...s, boardMode: e.target.value as Settings['boardMode'], customBoard: board ?? s.customBoard }))}
+              onChange={(e) => setSettings((s) => ({ ...s, boardMode: e.target.value as Settings['boardMode'], customBoard: searchBoard ?? s.customBoard }))}
             >
-              <option value="auto">Auto{board && settings.boardMode === 'auto' ? ` (${board.strips}×${board.holes})` : ''}</option>
+              <option value="auto">Auto{searchBoard && settings.boardMode === 'auto' ? ` (${searchBoard.strips}×${searchBoard.holes})` : ''}</option>
               <option value="custom">Custom</option>
             </select>
           </label>
@@ -617,6 +665,25 @@ export function App() {
                 />
               </label>
             </div>
+          )}
+          <label className="field inline check">
+            <input
+              type="checkbox"
+              checked={settings.trimBoard}
+              disabled={running}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setSettings((s) => ({ ...s, trimBoard: on }));
+                if (!on) setTrim(null);
+                else if (layout) finish(layout, usingFixedRoute && fixedRoute ? fixedRoute : undefined, true);
+              }}
+            />
+            <span>Trim the board to the finished layout</span>
+          </label>
+          {trimmed && trimBoard && (
+            <p className="hint small">
+              Showing a {trimBoard.strips}×{trimBoard.holes} board cut to the layout. Untick to get room to rearrange parts by hand.
+            </p>
           )}
           {perfboard ? (
             <>
@@ -736,9 +803,9 @@ export function App() {
           {runError && <p className="messages errors">{runError}</p>}
         </section>
 
-        {problem && !perfboard && (
+        {searchProblem && !perfboard && (
           <AspPanel
-            problem={problem}
+            problem={searchProblem}
             currentMetrics={m ?? null}
             cutMode={settings.cutMode}
             weights={settings.weights}
@@ -749,8 +816,14 @@ export function App() {
                 ? { layout, cuts: evaluation.route.cuts, links: evaluation.route.links, ok: isClean(evaluation.metrics) && verification.ok }
                 : null
             }
-            onShow={(l, sol) => {
-              applyLayout(problem.netlist.components.map((c) => c.ref), l);
+            onShow={(l, sol, final) => {
+              if (final) {
+                finish(l, sol);
+                return;
+              }
+              // Live progress: clingo works on the search board, so show that until it finishes.
+              setTrim(null);
+              applyLayout(searchProblem.netlist.components.map((c) => c.ref), l);
               setFixedRoute(sol ? { key: layoutKey(l), cuts: sol.cuts, links: sol.links } : null);
             }}
           />

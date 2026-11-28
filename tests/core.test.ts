@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Annealer, randomLayout } from '../src/core/anneal';
 import { evaluate, isClean } from '../src/core/cost';
+import { fitToLayout } from '../src/core/fit';
 import { geometry, getFootprint, parseFootprint } from '../src/core/footprints';
 import { formatNetlist, parseNetlist } from '../src/core/netlist/parse';
 import { makeProblem } from '../src/core/problem';
@@ -246,5 +247,39 @@ describe('simulated annealing', () => {
     const p = makeProblem(parseOk(EXAMPLES[1].source));
     const s = { iterations: 3000, restarts: 1, seed: 3, weights: DEFAULT_WEIGHTS, route: HOLE };
     expect(new Annealer(p, s).run().layout).toEqual(new Annealer(p, s).run().layout);
+  });
+});
+
+describe('fitToLayout', () => {
+  const ex = EXAMPLES.find((e) => e.id === '555')!;
+
+  it('moves a finished layout to the corner and trims the board to it', () => {
+    const n = parseOk(ex.source);
+    const p = makeProblem(n);
+    const best = new Annealer(p, { iterations: 20000, restarts: 1, seed: 7, weights: DEFAULT_WEIGHTS, route: HOLE }).run();
+    expect(isClean(best.metrics)).toBe(true);
+    // Push the layout away from the corner, as a live annealing snapshot can be.
+    const moved = best.layout.map((q) => ({ ...q, x: q.x + 3, y: q.y + 2 }));
+    const f = fitToLayout(n, p.board, moved, HOLE, DEFAULT_WEIGHTS);
+    expect(f).not.toBeNull();
+    const fp = makeProblem(n, f!.board);
+    const ev = evaluate(fp, f!.layout, HOLE, DEFAULT_WEIGHTS);
+    expect(ev.metrics.bbox.x0).toBe(0);
+    expect(ev.metrics.bbox.y0).toBe(0);
+    expect(f!.board.holes).toBeLessThan(p.board.holes);
+    expect(f!.board.strips).toBeLessThan(p.board.strips);
+    expect(f!.board.holes - ev.metrics.width).toBeLessThanOrEqual(2);
+    expect(f!.board.strips - ev.metrics.height).toBeLessThanOrEqual(2);
+    expect(isClean(ev.metrics)).toBe(true);
+    expect(verify(fp, f!.layout, ev.route.cuts, ev.route.links).ok).toBe(true);
+    expect(ev.cost).toBeLessThanOrEqual(best.cost + 1e-9);
+  });
+
+  it('leaves a layout that is not buildable alone', () => {
+    const n = parseOk(ex.source);
+    const p = makeProblem(n);
+    const bad = randomLayout(p, new Rng(1));
+    expect(isClean(evaluate(p, bad, HOLE, DEFAULT_WEIGHTS).metrics)).toBe(false);
+    expect(fitToLayout(n, p.board, bad, HOLE, DEFAULT_WEIGHTS)).toBeNull();
   });
 });

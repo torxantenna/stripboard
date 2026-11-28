@@ -44,6 +44,16 @@ const SCALE = Number(process.env.SCALE || 1);
     const metrics = await page.$$eval('table.metrics tr', (rows) => rows.map((r) => r.textContent).join(' | '));
     console.log(`${id}: ${status} in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${metrics}`);
     if (!status.includes('Verified')) failures++;
+    // The finished layout sits in the corner of a board trimmed to it.
+    const trim = await page.evaluate(() => {
+      const used = document.querySelector('svg.board.side-component rect.used')?.getBoundingClientRect();
+      const pcb = document.querySelector('svg.board.side-component rect.pcb')?.getBoundingClientRect();
+      return { hint: !!document.querySelector('.panel.side')?.textContent?.includes('cut to the layout'), slack: used && pcb ? Math.round((pcb.width - used.width) / pcb.width * 100) : -1 };
+    });
+    if (!trim.hint || trim.slack < 0 || trim.slack > 25) {
+      console.log(`   ${id}: board not trimmed — ${JSON.stringify(trim)}`);
+      failures++;
+    }
     await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
     await page.locator('svg.board.side-copper').screenshot({ path: path.join(OUT, `${id}-copper.png`) });
     // Both sides are on screen at once and fit the viewport: no page scroll, nothing clipped.
@@ -141,7 +151,8 @@ const SCALE = Number(process.env.SCALE || 1);
     const sheet = await page.textContent('.sheet summary');
     const asp = await page.isVisible('.asp');
     console.log(`perfboard ${label}: ${status} in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${metrics} — ${sheet.trim()}${asp ? ' (ASP panel VISIBLE)' : ''}`);
-    if (!status.includes('Verified') || asp || /cuts/.test(sheet)) failures++;
+    const trimmed = await page.isVisible('text=cut to the layout');
+    if (!status.includes('Verified') || asp || /cuts/.test(sheet) || !trimmed) failures++;
     const name = `perfboard-${label.replace(/\W+/g, '-')}`;
     await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
   };

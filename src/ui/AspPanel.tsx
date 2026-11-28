@@ -25,7 +25,8 @@ interface Props {
   /** The layout on screen, with its cuts and links, and whether it verifies. */
   current: { layout: Layout; cuts: Cut[]; links: Link[]; ok: boolean } | null;
   disabled: boolean;
-  onShow: (layout: Layout, solution?: { cuts: Cut[]; links: Link[] }) => void;
+  /** `final`: the solver has finished, so the app may move and trim the result; live updates are not final. */
+  onShow: (layout: Layout, solution?: { cuts: Cut[]; links: Link[] }, final?: boolean) => void;
 }
 
 interface FullRun {
@@ -98,7 +99,7 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
         () => stopRef.current,
       );
       const best = scoreSolution(problem, r.best.layout, tidy(r.best.layout, r.best.cuts, r.best.links), r.best.links, weights);
-      onShow(best.layout, { cuts: best.cuts, links: best.links });
+      onShow(best.layout, { cuts: best.cuts, links: best.links }, true);
       setFull({
         windows: r.windows,
         improvements: r.improvements,
@@ -128,7 +129,7 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
         onShow(pr.layout);
       });
       const snap = r.layout ? snapOf(r.layout, r.seconds) : null;
-      if (r.layout) onShow(r.layout);
+      if (r.layout) onShow(r.layout, undefined, true);
       setResult({ ...r, snap });
     } finally {
       setRunning(false);
@@ -279,10 +280,10 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
             </tbody>
           </table>
           <div className="row">
-            <button onClick={() => sa && onShow(sa.layout)} disabled={!sa || running}>
+            <button onClick={() => sa && onShow(sa.layout, undefined, true)} disabled={!sa || running}>
               Show annealing
             </button>
-            <button onClick={() => asp && onShow(asp.layout, asp.solution)} disabled={!asp || running}>
+            <button onClick={() => asp && onShow(asp.layout, asp.solution, true)} disabled={!asp || running}>
               Show clingo
             </button>
           </div>
