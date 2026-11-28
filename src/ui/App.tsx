@@ -25,12 +25,26 @@ import { verifyRoute } from '../core/verify';
 import { EXAMPLES } from '../examples';
 import type { StartMessage, WorkerMessage } from '../worker/protocol';
 import { AspPanel, type Snapshot } from './AspPanel';
-import { BoardView, type Side } from './BoardView';
+import { BoardPair } from './BoardPair';
 import { buildSheet, buildSheetText } from './buildSheet';
-import { downloadBlob, downloadText, svgToPng, svgToString } from './download';
+import { downloadText } from './download';
 import { Sparkline } from './Sparkline';
 
 const STORAGE_KEY = 'stripboard-optimiser-v1';
+/** Per-browser view preferences, kept apart from the project data. */
+const UI_KEY = 'stripboard-optimiser-ui-v1';
+
+interface UiPrefs {
+  netlistOpen?: boolean;
+}
+
+function loadUi(): UiPrefs {
+  try {
+    return JSON.parse(localStorage.getItem(UI_KEY) ?? '{}') as UiPrefs;
+  } catch {
+    return {};
+  }
+}
 
 interface Settings {
   iterations: number;
@@ -125,8 +139,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(saved?.settings ?? DEFAULT_SETTINGS);
   const [placements, setPlacements] = useState<Record<string, Placement>>(saved?.placements ?? {});
   const [fixedRoute, setFixedRoute] = useState<FixedRoute | null>(saved?.fixedRoute ?? null);
-  const [side, setSide] = useState<Side>('component');
-  const [zoom, setZoom] = useState<'fit' | number>('fit');
+  const [netlistOpen, setNetlistOpen] = useState(() => loadUi().netlistOpen ?? true);
   const [selected, setSelected] = useState<number | null>(null);
   const [hoverNet, setHoverNet] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -139,7 +152,6 @@ export function App() {
   const autoRun = useRef(!saved);
   const workersRef = useRef<Worker[]>([]);
   const [workerCount, setWorkerCount] = useState(1);
-  const svgRef = useRef<SVGSVGElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   // --- netlist ---------------------------------------------------------------
@@ -203,6 +215,14 @@ export function App() {
     }, 300);
     return () => clearTimeout(t);
   }, [source, placements, settings, fixedRoute]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(UI_KEY, JSON.stringify({ netlistOpen } satisfies UiPrefs));
+    } catch {
+      /* storage unavailable: fine */
+    }
+  }, [netlistOpen]);
 
   // --- optimiser ---------------------------------------------------------------
   const stop = useCallback(() => {
@@ -394,10 +414,7 @@ export function App() {
     [problem, layout, evaluation, settings.boardType],
   );
 
-  const prefix = settings.boardType;
-  const exportSvg = () => svgRef.current && downloadText(svgToString(svgRef.current), `${prefix}-${side}.svg`, 'image/svg+xml');
-  const exportPng = async () => svgRef.current && downloadBlob(await svgToPng(svgRef.current), `${prefix}-${side}.png`);
-  const exportSheet = () => sheet && downloadText(buildSheetText(sheet), `${prefix}-build-sheet.txt`);
+  const exportSheet = () => sheet && downloadText(buildSheetText(sheet), `${settings.boardType}-build-sheet.txt`);
   const saveProject = () =>
     downloadText(JSON.stringify({ format: 'stripboard-project', version: 1, source, placements, settings, fixedRoute }, null, 2), 'stripboard-project.json', 'application/json');
   const loadProject = async (file: File) => {
@@ -448,96 +465,11 @@ export function App() {
           <span className="logo" aria-hidden="true">▤</span> Stripboard Optimiser
         </h1>
         <p className="tagline">Automatic component placement and wiring for stripboard (Veroboard) and perfboard</p>
-      </header>
-
-      <aside className="panel left">
-        <section>
-          <div className="row between">
-            <h2>Circuit</h2>
-            <select aria-label="Load example" value="" onChange={(e) => loadExample(e.target.value)}>
-              <option value="" disabled>
-                Load example…
-              </option>
-              {EXAMPLES.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <textarea
-            className="netlist"
-            spellCheck={false}
-            value={source}
-            onChange={(e) => setSource(e.target.value)}
-            aria-label="Netlist"
-          />
-          {parsed.errors.length > 0 && (
-            <ul className="messages errors">
-              {parsed.errors.map((e, i) => (
-                <li key={i}>
-                  Line {e.line}: {e.message}
-                </li>
-              ))}
-            </ul>
-          )}
-          {parsed.warnings.length > 0 && (
-            <ul className="messages warnings">
-              {parsed.warnings.map((e, i) => (
-                <li key={i}>
-                  Line {e.line}: {e.message}
-                </li>
-              ))}
-            </ul>
-          )}
-          {staleNetlist && netlist && <p className="hint">Showing the last valid netlist until the errors are fixed.</p>}
-        </section>
-        <details className="help">
-          <summary>Netlist format & footprints</summary>
-          <p>
-            One part per line: <code>REF FOOTPRINT [VALUE] pin=NET …</code>. Unlisted pins are unconnected. Optional{' '}
-            <code>board 20x30</code> (strips × holes). <code>#</code> starts a comment. JSON is accepted too.
-          </p>
-          <table>
-            <tbody>
-              {FOOTPRINT_HELP.map((f) => (
-                <tr key={f.spec}>
-                  <td>
-                    <code>{f.spec}</code>
-                  </td>
-                  <td>{f.text}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      </aside>
-
-      <main className="center">
-        <div className="toolbar">
-          <div className="seg" role="group" aria-label="Board side">
-            <button className={side === 'component' ? 'on' : ''} onClick={() => setSide('component')}>
-              Component side
-            </button>
-            <button className={side === 'copper' ? 'on' : ''} onClick={() => setSide('copper')}>
-              Copper side
-            </button>
-          </div>
-          <div className="seg" role="group" aria-label="Zoom">
-            <button className={zoom === 'fit' ? 'on' : ''} onClick={() => setZoom('fit')}>
-              Fit
-            </button>
-            <button className={zoom === 1 ? 'on' : ''} onClick={() => setZoom(1)}>
-              100%
-            </button>
-            <button className={zoom === 1.6 ? 'on' : ''} onClick={() => setZoom(1.6)}>
-              160%
-            </button>
-          </div>
-          <div className="spacer" />
-          <button onClick={exportSvg}>SVG</button>
-          <button onClick={exportPng}>PNG</button>
-          <button onClick={exportSheet}>Build sheet</button>
+        <div className="spacer" />
+        <div className="row">
+          <button onClick={exportSheet} disabled={!sheet}>
+            Build sheet
+          </button>
           <button onClick={saveProject}>Save</button>
           <button onClick={() => fileRef.current?.click()}>Open…</button>
           <input
@@ -552,245 +484,95 @@ export function App() {
             }}
           />
         </div>
+      </header>
 
-        <div className={`board-wrap zoom-${zoom === 'fit' ? 'fit' : 'fixed'}`}>
-          {problem && layout && evaluation ? (
-            <div style={zoom === 'fit' ? undefined : { width: (problem.board.holes * 22 + 56) * zoom }}>
-              <BoardView
-                problem={problem}
-                layout={layout}
-                route={evaluation.route}
-                board={settings.boardType}
-                side={side}
-                selected={selected}
-                hoverNet={hoverNet}
-                editable={!running}
-                onSelect={setSelected}
-                onHoverNet={setHoverNet}
-                onMove={movePart}
-                svgRef={svgRef}
-                used={evaluation.metrics.bbox}
-              />
-            </div>
-          ) : (
-            <p className="hint">Enter a netlist to begin.</p>
-          )}
-        </div>
-
-        <div className="statusbar">
-          {sel ? (
-            <span>
-              <b>{sel.c.ref}</b> {sel.c.value} <code>{sel.fp.name}</code> · {sel.p.rot}° · span {sel.p.span} — drag to move, <kbd>R</kbd> rotate
-              {sel.fp.spans.length > 1 && (
-                <>
-                  , <kbd>[</kbd>/<kbd>]</kbd> span
-                </>
-              )}
-              , arrows nudge
-            </span>
-          ) : hoverNet ? (
-            <span>
-              Net <b>{hoverNet}</b>
-            </span>
-          ) : (
-            <span className="hint">Click a part to select it; drag to move. Hover {perfboard ? 'a trace' : 'copper'} to highlight a net.</span>
-          )}
-        </div>
-
-        {sheet && (
-          <details className="sheet">
-            <summary>
-              Build sheet —{' '}
-              {sheet.kind === 'perfboard'
-                ? `${sheet.traces.length} traces, ${sheet.links.length} jumpers`
-                : `${sheet.cuts.length} cuts, ${sheet.links.length} links`}
-              , {sheet.parts.length} parts
-            </summary>
-            <p>
-              <b>Board:</b> {sheet.board}
-            </p>
-            <div className="sheet-cols">
-              <div>
-                <h3>{sheet.kind === 'perfboard' ? 'Solder-side traces' : 'Track cuts (copper side)'}</h3>
-                <ol>
-                  {(sheet.kind === 'perfboard' ? sheet.traces : sheet.cuts).map((c, i) => (
-                    <li key={i}>{c}</li>
-                  ))}
-                </ol>
-              </div>
-              <div>
-                <h3>{sheet.kind === 'perfboard' ? 'Jumper wires' : 'Wire links'}</h3>
-                <ol>
-                  {sheet.links.map((c, i) => (
-                    <li key={i}>{c}</li>
-                  ))}
-                </ol>
-              </div>
-            </div>
-            <h3>Components</h3>
-            <table className="parts">
-              <thead>
-                <tr>
-                  <th>Ref</th>
-                  <th>Value</th>
-                  <th>Footprint</th>
-                  <th>Pins</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sheet.parts.map((p) => (
-                  <tr key={p.ref}>
-                    <td>{p.ref}</td>
-                    <td>{p.value}</td>
-                    <td>
-                      <code>{p.footprint}</code>
-                    </td>
-                    <td className="mono">{p.pins}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
-        )}
-      </main>
-
-      <aside className="panel right">
-        <section>
-          <h2>Optimiser</h2>
-          <div className="row">
-            {running ? (
-              <button className="primary" onClick={stop}>
-                Stop
-              </button>
-            ) : (
-              <>
-                <button className="primary" onClick={() => run(false)} disabled={!problem}>
-                  Optimise
-                </button>
-                <button onClick={() => run(true)} disabled={!problem} title="Anneal gently starting from the current layout">
-                  Refine current
-                </button>
-              </>
-            )}
-          </div>
-          {(running || status) && (
-            <div className="progress" data-run={runId} data-done={!running && elapsed !== null ? 'yes' : 'no'}>
-              <div className="bar">
-                <div style={{ width: `${((status?.progress ?? 0) * 100).toFixed(1)}%` }} />
-              </div>
-              <div className="row between small">
-                <span>
-                  {running
-                    ? `Annealing on ${workerCount} thread${workerCount > 1 ? 's' : ''}…`
-                    : elapsed !== null
-                      ? `Done in ${elapsed.toFixed(1)} s`
-                      : 'Stopped'}
+      <aside className="panel side">
+        <section className="circuit">
+          <div className="row between">
+            <h2>
+              <button
+                className="disclosure"
+                aria-expanded={netlistOpen}
+                aria-controls="netlist-body"
+                onClick={() => setNetlistOpen((o) => !o)}
+                title={netlistOpen ? 'Collapse the netlist' : 'Expand the netlist'}
+              >
+                <span className="chev" aria-hidden="true">
+                  ▸
                 </span>
-                <span>best {Number.isFinite(status?.bestCost) ? status!.bestCost.toFixed(1) : '–'}</span>
-              </div>
-              <Sparkline points={history} />
-            </div>
-          )}
-          {runError && <p className="messages errors">{runError}</p>}
-        </section>
-
-        <section>
-          <h2>Result</h2>
-          {m && verification ? (
-            <>
-              <div className={`badge ${clean ? 'ok' : 'bad'}`} data-testid="verify-status">
-                {clean ? 'Verified ✓' : 'Not buildable yet ✗'}
-              </div>
-              {usingFixedRoute && <p className="small">Cuts and links chosen by clingo.</p>}
-              {!clean && (
+                Circuit
+              </button>
+            </h2>
+            <select aria-label="Load example" value="" onChange={(e) => loadExample(e.target.value)}>
+              <option value="" disabled>
+                Load example…
+              </option>
+              {EXAMPLES.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {netlistOpen ? (
+            <div id="netlist-body" className="stack">
+              <textarea
+                className="netlist"
+                spellCheck={false}
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                aria-label="Netlist"
+              />
+              {parsed.errors.length > 0 && (
                 <ul className="messages errors">
-                  {evaluation!.route.violations.slice(0, 6).map((v, i) => (
-                    <li key={`v${i}`}>{v.message}</li>
-                  ))}
-                  {m.unrouted > 0 && <li>{m.unrouted} unrouted connection(s) (dashed red lines)</li>}
-                  {verification.errors.slice(0, 4).map((e, i) => (
-                    <li key={`e${i}`}>{e}</li>
+                  {parsed.errors.map((e, i) => (
+                    <li key={i}>
+                      Line {e.line}: {e.message}
+                    </li>
                   ))}
                 </ul>
               )}
-              <table className="metrics">
-                <tbody>
-                  <tr>
-                    <td>Board used</td>
-                    <td>
-                      {m.height} {perfboard ? 'rows' : 'strips'} × {m.width} holes ({m.area})
-                    </td>
-                  </tr>
-                  {perfboard ? (
-                    <>
-                      <tr>
-                        <td>Traces</td>
+              {parsed.warnings.length > 0 && (
+                <ul className="messages warnings">
+                  {parsed.warnings.map((e, i) => (
+                    <li key={i}>
+                      Line {e.line}: {e.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {staleNetlist && netlist && <p className="hint">Showing the last valid netlist until the errors are fixed.</p>}
+              <details className="help">
+                <summary>Netlist format & footprints</summary>
+                <p>
+                  One part per line: <code>REF FOOTPRINT [VALUE] pin=NET …</code>. Unlisted pins are unconnected. Optional{' '}
+                  <code>board 20x30</code> (strips × holes). <code>#</code> starts a comment. JSON is accepted too.
+                </p>
+                <table>
+                  <tbody>
+                    {FOOTPRINT_HELP.map((f) => (
+                      <tr key={f.spec}>
                         <td>
-                          {evaluation!.route.traces?.length ?? 0} runs (total {m.traceLength} steps)
+                          <code>{f.spec}</code>
                         </td>
+                        <td>{f.text}</td>
                       </tr>
-                      <tr>
-                        <td>Jumpers</td>
-                        <td>
-                          {m.links} (total {Number.isInteger(m.linkLength) ? m.linkLength : m.linkLength.toFixed(1)} holes)
-                        </td>
-                      </tr>
-                    </>
-                  ) : (
-                    <>
-                      <tr>
-                        <td>Track cuts</td>
-                        <td>{m.cuts}</td>
-                      </tr>
-                      <tr>
-                        <td>Wire links</td>
-                        <td>
-                          {m.links} (total {m.linkLength} strips)
-                        </td>
-                      </tr>
-                    </>
-                  )}
-                  <tr>
-                    <td>Unrouted</td>
-                    <td>{m.unrouted}</td>
-                  </tr>
-                  {!perfboard && (
-                    <tr>
-                      <td title="Paper metric (arXiv:2512.04910): Σ |strip(pin 1) − strip(pin 2)| per part">Paper TD</td>
-                      <td>{m.paperTD}</td>
-                    </tr>
-                  )}
-                  <tr>
-                    <td>Cost</td>
-                    <td>{evaluation!.cost.toFixed(1)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </div>
           ) : (
-            <p className="hint">No layout yet.</p>
+            <p className="small netlist-summary">
+              {netlist ? `${netlist.components.length} parts, ${netlist.nets.length} nets` : 'No valid netlist yet'}
+              {parsed.errors.length > 0 && (
+                <span className="bad-text">
+                  {' '}· {parsed.errors.length} error{parsed.errors.length > 1 ? 's' : ''}
+                </span>
+              )}
+            </p>
           )}
         </section>
-
-        {problem && !perfboard && (
-          <AspPanel
-            problem={problem}
-            currentMetrics={m ?? null}
-            cutMode={settings.cutMode}
-            weights={settings.weights}
-            sa={saSnap}
-            disabled={running}
-            current={
-              layout && evaluation && verification
-                ? { layout, cuts: evaluation.route.cuts, links: evaluation.route.links, ok: isClean(evaluation.metrics) && verification.ok }
-                : null
-            }
-            onShow={(l, sol) => {
-              applyLayout(problem.netlist.components.map((c) => c.ref), l);
-              setFixedRoute(sol ? { key: layoutKey(l), cuts: sol.cuts, links: sol.links } : null);
-            }}
-          />
-        )}
 
         <section>
           <h2>Settings</h2>
@@ -914,7 +696,245 @@ export function App() {
             <button onClick={() => setSettings((s) => ({ ...s, weights: DEFAULT_WEIGHTS }))}>Reset weights</button>
           </details>
         </section>
+
+        <section>
+          <h2>Optimiser</h2>
+          <div className="row">
+            {running ? (
+              <button className="primary" onClick={stop}>
+                Stop
+              </button>
+            ) : (
+              <>
+                <button className="primary" onClick={() => run(false)} disabled={!problem}>
+                  Optimise
+                </button>
+                <button onClick={() => run(true)} disabled={!problem} title="Anneal gently starting from the current layout">
+                  Refine current
+                </button>
+              </>
+            )}
+          </div>
+          {(running || status) && (
+            <div className="progress" data-run={runId} data-done={!running && elapsed !== null ? 'yes' : 'no'}>
+              <div className="bar">
+                <div style={{ width: `${((status?.progress ?? 0) * 100).toFixed(1)}%` }} />
+              </div>
+              <div className="row between small">
+                <span>
+                  {running
+                    ? `Annealing on ${workerCount} thread${workerCount > 1 ? 's' : ''}…`
+                    : elapsed !== null
+                      ? `Done in ${elapsed.toFixed(1)} s`
+                      : 'Stopped'}
+                </span>
+                <span>best {Number.isFinite(status?.bestCost) ? status!.bestCost.toFixed(1) : '–'}</span>
+              </div>
+              <Sparkline points={history} />
+            </div>
+          )}
+          {runError && <p className="messages errors">{runError}</p>}
+        </section>
+
+        {problem && !perfboard && (
+          <AspPanel
+            problem={problem}
+            currentMetrics={m ?? null}
+            cutMode={settings.cutMode}
+            weights={settings.weights}
+            sa={saSnap}
+            disabled={running}
+            current={
+              layout && evaluation && verification
+                ? { layout, cuts: evaluation.route.cuts, links: evaluation.route.links, ok: isClean(evaluation.metrics) && verification.ok }
+                : null
+            }
+            onShow={(l, sol) => {
+              applyLayout(problem.netlist.components.map((c) => c.ref), l);
+              setFixedRoute(sol ? { key: layoutKey(l), cuts: sol.cuts, links: sol.links } : null);
+            }}
+          />
+        )}
+
+        <section>
+          <h2>Result</h2>
+          {m && verification ? (
+            <>
+              <div className={`badge ${clean ? 'ok' : 'bad'}`} data-testid="verify-status">
+                {clean ? 'Verified ✓' : 'Not buildable yet ✗'}
+              </div>
+              {usingFixedRoute && <p className="small">Cuts and links chosen by clingo.</p>}
+              {!clean && (
+                <ul className="messages errors">
+                  {evaluation!.route.violations.slice(0, 6).map((v, i) => (
+                    <li key={`v${i}`}>{v.message}</li>
+                  ))}
+                  {m.unrouted > 0 && <li>{m.unrouted} unrouted connection(s) (dashed red lines)</li>}
+                  {verification.errors.slice(0, 4).map((e, i) => (
+                    <li key={`e${i}`}>{e}</li>
+                  ))}
+                </ul>
+              )}
+              <table className="metrics">
+                <tbody>
+                  <tr>
+                    <td>Board used</td>
+                    <td>
+                      {m.height} {perfboard ? 'rows' : 'strips'} × {m.width} holes ({m.area})
+                    </td>
+                  </tr>
+                  {perfboard ? (
+                    <>
+                      <tr>
+                        <td>Traces</td>
+                        <td>
+                          {evaluation!.route.traces?.length ?? 0} runs (total {m.traceLength} steps)
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Jumpers</td>
+                        <td>
+                          {m.links} (total {Number.isInteger(m.linkLength) ? m.linkLength : m.linkLength.toFixed(1)} holes)
+                        </td>
+                      </tr>
+                    </>
+                  ) : (
+                    <>
+                      <tr>
+                        <td>Track cuts</td>
+                        <td>{m.cuts}</td>
+                      </tr>
+                      <tr>
+                        <td>Wire links</td>
+                        <td>
+                          {m.links} (total {m.linkLength} strips)
+                        </td>
+                      </tr>
+                    </>
+                  )}
+                  <tr>
+                    <td>Unrouted</td>
+                    <td>{m.unrouted}</td>
+                  </tr>
+                  {!perfboard && (
+                    <tr>
+                      <td title="Paper metric (arXiv:2512.04910): Σ |strip(pin 1) − strip(pin 2)| per part">Paper TD</td>
+                      <td>{m.paperTD}</td>
+                    </tr>
+                  )}
+                  <tr>
+                    <td>Cost</td>
+                    <td>{evaluation!.cost.toFixed(1)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <p className="hint">No layout yet.</p>
+          )}
+        </section>
+
+        {sheet && (
+          <section className="sheet-section">
+          <details className="sheet">
+            <summary>
+              Build sheet —{' '}
+              {sheet.kind === 'perfboard'
+                ? `${sheet.traces.length} traces, ${sheet.links.length} jumpers`
+                : `${sheet.cuts.length} cuts, ${sheet.links.length} links`}
+              , {sheet.parts.length} parts
+            </summary>
+            <p>
+              <b>Board:</b> {sheet.board}
+            </p>
+            <div className="sheet-cols">
+              <div>
+                <h3>{sheet.kind === 'perfboard' ? 'Solder-side traces' : 'Track cuts (copper side)'}</h3>
+                <ol>
+                  {(sheet.kind === 'perfboard' ? sheet.traces : sheet.cuts).map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ol>
+              </div>
+              <div>
+                <h3>{sheet.kind === 'perfboard' ? 'Jumper wires' : 'Wire links'}</h3>
+                <ol>
+                  {sheet.links.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+            <h3>Components</h3>
+            <table className="parts">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Value</th>
+                  <th>Footprint</th>
+                  <th>Pins</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sheet.parts.map((p) => (
+                  <tr key={p.ref}>
+                    <td>{p.ref}</td>
+                    <td>{p.value}</td>
+                    <td>
+                      <code>{p.footprint}</code>
+                    </td>
+                    <td className="mono">{p.pins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+          </section>
+        )}
       </aside>
+
+      <main className="main">
+        {problem && layout && evaluation ? (
+          <BoardPair
+            problem={problem}
+            layout={layout}
+            route={evaluation.route}
+            board={settings.boardType}
+            selected={selected}
+            hoverNet={hoverNet}
+            editable={!running}
+            onSelect={setSelected}
+            onHoverNet={setHoverNet}
+            onMove={movePart}
+            used={evaluation.metrics.bbox}
+            filePrefix={settings.boardType}
+          />
+        ) : (
+          <div className="boards empty">
+            <p className="hint">Enter a netlist to begin.</p>
+          </div>
+        )}
+
+        <div className="statusbar">
+          {sel ? (
+            <span>
+              <b>{sel.c.ref}</b> {sel.c.value} <code>{sel.fp.name}</code> · {sel.p.rot}° · span {sel.p.span} — drag to move, <kbd>R</kbd> rotate
+              {sel.fp.spans.length > 1 && (
+                <>
+                  , <kbd>[</kbd>/<kbd>]</kbd> span
+                </>
+              )}
+              , arrows nudge
+            </span>
+          ) : hoverNet ? (
+            <span>
+              Net <b>{hoverNet}</b>
+            </span>
+          ) : (
+            <span className="hint">Click a part to select it; drag to move. Hover {perfboard ? 'a trace' : 'copper'} to highlight a net.</span>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

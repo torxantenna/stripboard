@@ -1,7 +1,8 @@
 // End-to-end smoke test: `npm run build && npx vite preview --port 4173` then `node e2e/smoke.cjs`.
 // Loads every example, waits for the optimiser to produce a verified layout, screenshots both
 // board sides, drags a part and checks the metrics update, then repeats on perfboard with
-// traces + jumpers and with point-to-point wiring.
+// traces + jumpers and with point-to-point wiring. Also checks that both board sides fit the
+// viewport without page scrolling and that the netlist can be collapsed.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -43,11 +44,29 @@ const SCALE = Number(process.env.SCALE || 1);
     const metrics = await page.$$eval('table.metrics tr', (rows) => rows.map((r) => r.textContent).join(' | '));
     console.log(`${id}: ${status} in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${metrics}`);
     if (!status.includes('Verified')) failures++;
-    await page.screenshot({ path: path.join(OUT, `${id}-component.png`), fullPage: true });
-    await page.click('text=Copper side');
-    await page.locator('svg.board').screenshot({ path: path.join(OUT, `${id}-copper.png`) });
-    await page.click('text=Component side');
+    await page.screenshot({ path: path.join(OUT, `${id}.png`), fullPage: true });
+    await page.locator('svg.board.side-copper').screenshot({ path: path.join(OUT, `${id}-copper.png`) });
+    // Both sides are on screen at once and fit the viewport: no page scroll, nothing clipped.
+    const fitInfo = await page.evaluate(() => {
+      const wrap = document.querySelector('.boards').getBoundingClientRect();
+      const svgs = [...document.querySelectorAll('svg.board')].map((s) => s.getBoundingClientRect());
+      const inside = svgs.every((r) => r.left >= wrap.left - 1 && r.right <= wrap.right + 1 && r.top >= wrap.top - 1 && r.bottom <= wrap.bottom + 1);
+      return { n: svgs.length, inside, scroll: document.documentElement.scrollHeight - window.innerHeight, w: Math.round(svgs[0].width) };
+    });
+    if (fitInfo.n !== 2 || !fitInfo.inside || fitInfo.scroll > 0) {
+      console.log(`   ${id}: boards do not fit — ${JSON.stringify(fitInfo)}`);
+      failures++;
+    }
   }
+
+  // Collapse the netlist and expand it again.
+  await page.click('button.disclosure');
+  const collapsed = !(await page.isVisible('textarea.netlist'));
+  const summary = (await page.textContent('.netlist-summary').catch(() => '')).trim();
+  await page.click('button.disclosure');
+  const expanded = await page.isVisible('textarea.netlist');
+  console.log(`netlist collapse: ${collapsed && expanded ? 'ok' : 'BROKEN'} (${summary})`);
+  if (!collapsed || !expanded) failures++;
 
   // Exact solver (clingo-wasm) in the browser.
   const aspCase = async (example, model, limit, expect) => {
@@ -124,10 +143,7 @@ const SCALE = Number(process.env.SCALE || 1);
     console.log(`perfboard ${label}: ${status} in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${metrics} — ${sheet.trim()}${asp ? ' (ASP panel VISIBLE)' : ''}`);
     if (!status.includes('Verified') || asp || /cuts/.test(sheet)) failures++;
     const name = `perfboard-${label.replace(/\W+/g, '-')}`;
-    await page.screenshot({ path: path.join(OUT, `${name}-component.png`), fullPage: true });
-    await page.click('text=Copper side');
-    await page.locator('svg.board').screenshot({ path: path.join(OUT, `${name}-copper.png`) });
-    await page.click('text=Component side');
+    await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
   };
   await page.click('[aria-label="Board type"] button:has-text("Perfboard")');
   // (555 is already loaded, and re-selecting it would not start a run.)

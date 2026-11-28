@@ -142,7 +142,7 @@ npm install
 npm run dev
 ```
 
-Pick an example or type a netlist, choose **Stripboard** or **Perfboard** under Settings, then press **Optimise**. Drag parts to adjust the layout by hand: <kbd>R</kbd> rotates, <kbd>[</kbd>/<kbd>]</kbd> changes the lead span, and the arrow keys nudge. **Refine current** anneals gently, starting from your edits. Use **Copper side** to see the mirrored view you will cut from. Export as SVG/PNG, a text build sheet, or a JSON project.
+Pick an example or type a netlist, choose **Stripboard** or **Perfboard** under Settings, then press **Optimise**. Drag parts to adjust the layout by hand: <kbd>R</kbd> rotates, <kbd>[</kbd>/<kbd>]</kbd> changes the lead span, and the arrow keys nudge. **Refine current** anneals gently, starting from your edits. The component side and the mirrored copper side (the one you cut from) are shown side by side, scaled to fit the window. Export as SVG/PNG, a text build sheet, or a JSON project.
 
 ### Netlist format
 

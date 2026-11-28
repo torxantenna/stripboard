@@ -28,6 +28,9 @@ interface Props {
 const S = 22; // px per hole
 const M = 28; // margin for axis labels
 
+/** Natural size of the SVG drawing (before scaling to fit the screen). */
+export const boardPixelSize = (b: { holes: number; strips: number }) => ({ w: b.holes * S + 2 * M, h: b.strips * S + 2 * M });
+
 export function BoardView(props: Props) {
   const { problem, layout, route, side, selected, hoverNet, editable } = props;
   const { holes: W, strips: H } = problem.board;
