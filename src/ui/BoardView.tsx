@@ -4,8 +4,25 @@ import type { Problem } from '../core/problem';
 import { stripName } from '../core/route';
 import type { BoardType, Hole, Layout, Placement, RouteResult, Wire } from '../core/types';
 import { netColorMap } from './netColors';
+import { partArt } from './partArt';
 
 export type Side = 'component' | 'copper';
+
+/** Which parts of the drawing are shown. */
+export interface Layers {
+  components: boolean;
+  labels: boolean;
+  /** Stripboard wire links, perfboard jumper wires. */
+  links: boolean;
+  /** Stripboard track cuts. */
+  cuts: boolean;
+  /** Perfboard solder-side traces. */
+  traces: boolean;
+  /** Colour copper by net (off: plain copper). */
+  nets: boolean;
+}
+
+export const ALL_LAYERS: Layers = { components: true, labels: true, links: true, cuts: true, traces: true, nets: true };
 
 interface Props {
   problem: Problem;
@@ -23,6 +40,7 @@ interface Props {
   svgRef?: Ref<SVGSVGElement>;
   /** Used area (inclusive hole bounds), outlined as the size to cut the board to. */
   used?: { x0: number; y0: number; x1: number; y1: number };
+  layers?: Layers;
 }
 
 const S = 22; // px per hole
@@ -34,6 +52,7 @@ export const boardPixelSize = (b: { holes: number; strips: number }) => ({ w: b.
 export function BoardView(props: Props) {
   const { problem, layout, route, side, selected, hoverNet, editable } = props;
   const { holes: W, strips: H } = problem.board;
+  const layers = props.layers ?? ALL_LAYERS;
   const colors = useMemo(() => netColorMap(problem.nets), [problem.nets]);
   const localRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<{ i: number; dx: number; dy: number; moved: boolean } | null>(null);
@@ -103,7 +122,7 @@ export function BoardView(props: Props) {
     strips.push(
       <rect key={`s${y}`} className="copper" x={M} y={yy} width={W * S} height={S * 0.76} rx={2} opacity={copper ? 1 : 0.55} />,
     );
-    for (const seg of segByStrip.get(y) ?? []) {
+    for (const seg of layers.nets ? segByStrip.get(y) ?? [] : []) {
       const { x, w } = segX(seg.lo, seg.hi);
       strips.push(
         <rect
@@ -113,8 +132,9 @@ export function BoardView(props: Props) {
           width={w}
           height={S * 0.76}
           rx={2}
+          className="net-seg"
           fill={colors.get(seg.net)}
-          opacity={(copper ? 0.55 : 0.32) * netOpacity(seg.net)}
+          opacity={(copper ? 0.9 : 0.68) * netOpacity(seg.net)}
           onPointerEnter={() => props.onHoverNet(seg.net)}
           onPointerLeave={() => props.onHoverNet(null)}
         >
@@ -144,8 +164,8 @@ export function BoardView(props: Props) {
       y1={cy(t.y1)}
       x2={cx(t.x2)}
       y2={cy(t.y2)}
-      stroke={colors.get(t.net)}
-      opacity={(copper ? 0.95 : 0.35) * netOpacity(t.net)}
+      stroke={layers.nets ? colors.get(t.net) : 'var(--copper-trace)'}
+      opacity={(copper ? 0.95 : 0.5) * netOpacity(t.net)}
       onPointerEnter={() => props.onHoverNet(t.net)}
       onPointerLeave={() => props.onHoverNet(null)}
     >
@@ -173,10 +193,19 @@ export function BoardView(props: Props) {
         onPointerEnter={() => props.onHoverNet(j.net)}
         onPointerLeave={() => props.onHoverNet(null)}
       >
-        {straight ? <line x1={x1} y1={y1} x2={x2} y2={y2} /> : <path className="insulation" d={d} />}
-        {!straight && <path className="core" d={d} stroke={colors.get(j.net)} />}
-        <circle cx={x1} cy={y1} r={S * 0.2} />
-        <circle cx={x2} cy={y2} r={S * 0.2} />
+        {straight ? (
+          <>
+            {!copper && <line className="halo" x1={x1} y1={y1} x2={x2} y2={y2} />}
+            <line className="core" x1={x1} y1={y1} x2={x2} y2={y2} stroke={colors.get(j.net)} />
+          </>
+        ) : (
+          <>
+            <path className="insulation" d={d} />
+            <path className="core" d={d} stroke={colors.get(j.net)} />
+          </>
+        )}
+        <circle cx={x1} cy={y1} r={S * 0.2} fill={straight ? colors.get(j.net) : undefined} />
+        <circle cx={x2} cy={y2} r={S * 0.2} fill={straight ? colors.get(j.net) : undefined} />
         <title>{`Jumper ${wireName(j)} (${straight ? 'straight' : 'insulated'}, net ${j.net})`}</title>
       </g>
     );
@@ -186,11 +215,13 @@ export function BoardView(props: Props) {
     if (c.kind === 'hole') {
       const x = cx(c.x);
       const y = cy(c.y);
-      const r = S * 0.3;
+      // Component side: smaller, so a cut under a part stays hidden by its body.
+      const r = S * (copper ? 0.3 : 0.2);
       return (
         <g key={`c${i}`} className="cut">
           {copper && <rect className="cut-gap" x={x - S * 0.32} y={y - S * 0.42} width={S * 0.64} height={S * 0.84} />}
-          <path d={`M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`} />
+          <path className="cut-outline" d={`M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`} />
+          <path className="cut-mark" d={`M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`} />
           <title>{`Cut ${stripName(c.y)}${c.x + 1}`}</title>
         </g>
       );
@@ -200,7 +231,8 @@ export function BoardView(props: Props) {
     return (
       <g key={`c${i}`} className="cut">
         {copper && <rect className="cut-gap" x={x - 2} y={y - S * 0.42} width={4} height={S * 0.84} />}
-        <path d={`M${x} ${y - S * 0.42}L${x} ${y + S * 0.42}`} />
+        <path className="cut-outline" d={`M${x} ${y - S * (copper ? 0.42 : 0.24)}L${x} ${y + S * (copper ? 0.42 : 0.24)}`} />
+        <path className="cut-mark" d={`M${x} ${y - S * (copper ? 0.42 : 0.24)}L${x} ${y + S * (copper ? 0.42 : 0.24)}`} />
         <title>{`Cut between ${stripName(c.y)}${c.x + 1} and ${stripName(c.y)}${c.x + 2}`}</title>
       </g>
     );
@@ -214,9 +246,10 @@ export function BoardView(props: Props) {
       onPointerEnter={() => props.onHoverNet(l.net)}
       onPointerLeave={() => props.onHoverNet(null)}
     >
-      <line x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} />
-      <circle cx={cx(l.x)} cy={cy(l.y1)} r={S * 0.2} />
-      <circle cx={cx(l.x)} cy={cy(l.y2)} r={S * 0.2} />
+      {!copper && <line className="halo" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} />}
+      <line className="core" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} stroke={colors.get(l.net)} />
+      <circle cx={cx(l.x)} cy={cy(l.y1)} r={S * 0.2} fill={colors.get(l.net)} />
+      <circle cx={cx(l.x)} cy={cy(l.y2)} r={S * 0.2} fill={colors.get(l.net)} />
       <title>{`Link ${stripName(l.y1)}${l.x + 1}–${stripName(l.y2)}${l.x + 1} (net ${l.net})`}</title>
     </g>
   ));
@@ -238,35 +271,7 @@ export function BoardView(props: Props) {
     const kind = fp.name.replace(/[\d(].*$/, '');
     const isSel = selected === i;
     let body;
-    if (kind === 'axial' && pins.length === 2) {
-      const [a, b] = pins;
-      const ax = cx(a.x), ay = cy(a.y), bxx = cx(b.x), byy = cy(b.y);
-      const horiz = a.y === b.y;
-      const len = Math.hypot(bxx - ax, byy - ay);
-      const bodyLen = Math.max(S * 0.7, len - S * 1.1);
-      body = (
-        <>
-          <line className="lead" x1={ax} y1={ay} x2={bxx} y2={byy} />
-          {pl.span <= 2 ? (
-            <circle className="body" cx={ax} cy={ay} r={S * 0.42} />
-          ) : (
-            <rect
-              className="body"
-              x={horiz ? mx - bodyLen / 2 : mx - S * 0.3}
-              y={horiz ? my - S * 0.3 : my - bodyLen / 2}
-              width={horiz ? bodyLen : S * 0.6}
-              height={horiz ? S * 0.6 : bodyLen}
-              rx={S * 0.25}
-            />
-          )}
-        </>
-      );
-    } else if (kind === 'radial') {
-      const r = radialRadius(pl.span) * S;
-      const ccx = (cx(pins[0].x) + cx(pins[1].x)) / 2;
-      const ccy = (cy(pins[0].y) + cy(pins[1].y)) / 2;
-      body = <circle className="body" cx={ccx} cy={ccy} r={r} />;
-    } else if (kind === 'dip') {
+    if (kind === 'dip') {
       // Pin rows run along pin1 -> pin2; the notch sits at the pin-1 end of that axis.
       const vertical = pins[1].x === pins[0].x;
       const p1 = { x: cx(pins[0].x), y: cy(pins[0].y) };
@@ -279,7 +284,16 @@ export function BoardView(props: Props) {
         </>
       );
     } else {
-      body = <rect className="body" x={bx0 + S * 0.08} y={by0 + S * 0.08} width={bx1 - bx0 - S * 0.16} height={by1 - by0 - S * 0.16} rx={S * 0.3} />;
+      body = partArt({
+        fp: fp.name,
+        ref: c.ref,
+        value: c.value,
+        pins: pins.map((p) => ({ x: cx(p.x), y: cy(p.y) })),
+        box: { x0: bx0, y0: by0, x1: bx1, y1: by1 },
+        span: pl.span,
+        canR: radialRadius(pl.span) * S,
+        S,
+      });
     }
     return (
       <g
@@ -292,7 +306,7 @@ export function BoardView(props: Props) {
         {body}
         {pins.map((p, pi) => {
           const net = c.pins[pi];
-          const col = net ? colors.get(net) : undefined;
+          const col = net && layers.nets ? colors.get(net) : undefined;
           const x = cx(p.x);
           const y = cy(p.y);
           const r = S * 0.24;
@@ -313,7 +327,7 @@ export function BoardView(props: Props) {
             </circle>
           );
         })}
-        {!copper && (
+        {!copper && layers.labels && (
           <text className="label" x={mx} y={my} textAnchor="middle" dominantBaseline="central">
             <tspan className="ref">{c.ref}</tspan>
             {c.value && pins.length > 1 && (bx1 - bx0 >= S * 3 || by1 - by0 >= S * 3) && (
@@ -384,7 +398,7 @@ export function BoardView(props: Props) {
       <rect className="pcb" x={M - 6} y={M - 6} width={W * S + 12} height={H * S + 12} rx={6} />
       {strips}
       {pads}
-      {traces}
+      {layers.traces && traces}
       {holes}
       {props.used && (() => {
         const u = props.used;
@@ -398,17 +412,18 @@ export function BoardView(props: Props) {
       })()}
       {copper ? (
         <>
-          {parts}
-          {links}
-          {jumpers}
-          {cuts}
+          {layers.components && parts}
+          {layers.links && links}
+          {layers.links && jumpers}
+          {layers.cuts && cuts}
         </>
       ) : (
         <>
-          {links}
-          {parts}
-          {jumpers}
-          {cuts}
+          {/* Cuts are in the copper, under everything mounted on top. */}
+          {layers.cuts && cuts}
+          {layers.links && links}
+          {layers.components && parts}
+          {layers.links && jumpers}
         </>
       )}
       {ratsnest}

@@ -18,7 +18,7 @@ export function svgToString(svg: SVGSVGElement): string {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const src = svg.querySelectorAll('*');
   const dst = clone.querySelectorAll('*');
-  const props = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'opacity', 'font-size', 'font-weight', 'font-family', 'fill-opacity'];
+  const props = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'opacity', 'font-size', 'font-weight', 'font-family', 'fill-opacity', 'stroke-opacity', 'stroke-linejoin', 'paint-order', 'display'];
   src.forEach((el, i) => {
     const cs = getComputedStyle(el);
     const d = dst[i] as SVGElement;

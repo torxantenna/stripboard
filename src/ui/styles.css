@@ -14,13 +14,17 @@
   --pcb: #e8dcc2;
   --copper: #d49a5d;
   --hole: #fbf8f1;
-  --part-fill: #fffdf8;
   --part-stroke: #4a443b;
   --ic-fill: #3a3833;
+  --part-edge: #1f1e1b;
+  --part-deco: #b9b2a5;
+  --part-metal: #c7cbd1;
   --ic-text: #f2efe8;
   --lead: #8f8a80;
-  --link: #2c6fb7;
-  --cut: #c62828;
+  --link-halo: #1f1e1b;
+  --cut-mark: #ffffff;
+  --cut-outline: #141414;
+  --copper-trace: #b87a3d;
   --select: #ff8a00;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -42,14 +46,19 @@
     --warn: #f0c060;
     --pcb: #2b2721;
     --copper: #8d5a2b;
-    --hole: #151413;
-    --part-fill: #2f3033;
+    --hole: #d6d1c7;
     --part-stroke: #c9c4bb;
-    --ic-fill: #0e0e0f;
-    --ic-text: #e8e5df;
+    --ic-fill: #45464a;
+    --part-edge: #0b0b0c;
+    --part-deco: #a19b90;
+    --part-metal: #9aa0a8;
+    --ic-text: #f2efe8;
     --lead: #8a867e;
-    --link: #6aaef5;
-    --cut: #ff6b5e;
+    --link-halo: #0b0b0c;
+    --cut-mark: #ffffff;
+    --cut-outline: #000000;
+    --copper-trace: #a56d35;
+    --seg-edge: #b07a45;
   }
 }
 
@@ -368,6 +377,27 @@ details summary {
   height: auto;
 }
 
+.layers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.layers .layers-title {
+  color: var(--muted);
+  font-weight: 600;
+}
+.layers label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.layers input {
+  margin: 0;
+}
+
 .statusbar {
   font-size: 13px;
   min-height: 20px;
@@ -385,6 +415,10 @@ svg.board {
 }
 .board .copper {
   fill: var(--copper);
+}
+.board .net-seg {
+  stroke: var(--seg-edge, none);
+  stroke-width: 1;
 }
 .board .pad {
   fill: var(--copper);
@@ -431,40 +465,80 @@ svg.board {
   pointer-events: none;
 }
 .board .cut path {
-  stroke: var(--cut);
-  stroke-width: 2.6;
   stroke-linecap: round;
+  fill: none;
+}
+.board .cut .cut-outline {
+  stroke: var(--cut-outline);
+  stroke-width: 5.2;
+}
+.board .cut .cut-mark {
+  stroke: var(--cut-mark);
+  stroke-width: 2.4;
+}
+.board.side-component .cut .cut-outline {
+  stroke-width: 4;
+}
+.board.side-component .cut .cut-mark {
+  stroke-width: 1.8;
 }
 .board .cut-gap {
   fill: var(--pcb);
 }
 .board .link line {
-  stroke: var(--link);
-  stroke-width: 4;
   stroke-linecap: round;
 }
-.board .link circle {
-  fill: var(--link);
+.board .link .halo {
+  stroke: var(--link-halo);
+  stroke-width: 6.5;
 }
-.board .link-under line {
+.board .link .core {
+  stroke-width: 4;
+}
+.board .link circle {
+  stroke: var(--link-halo);
+  stroke-width: 1.2;
+}
+.board .link-under .core {
   stroke-dasharray: 3 4;
-  stroke-width: 2;
-  opacity: 0.7;
+  stroke-width: 2.5;
+  opacity: 0.85;
+}
+.board .link-under circle {
+  stroke: none;
+  opacity: 0.85;
 }
 .board .part .body {
-  fill: var(--part-fill);
-  stroke: var(--part-stroke);
-  stroke-width: 1.5;
-}
-.board .part .body.ic {
   fill: var(--ic-fill);
+  stroke: var(--part-edge);
+  stroke-width: 1.2;
 }
-.board .part.kind-dip .label {
-  fill: var(--ic-text);
+.board .part .deco {
+  fill: var(--part-deco);
+  pointer-events: none;
+}
+.board .part .deco.faint {
+  opacity: 0.55;
+}
+.board .part .deco.metal {
+  fill: var(--part-metal);
+  stroke: var(--part-edge);
+  stroke-width: 0.8;
+}
+.board .part .deco-line {
+  fill: none;
+  stroke: var(--part-deco);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.board .part .deco-line.dark {
+  stroke: var(--ic-fill);
+  stroke-width: 1.8;
 }
 .board .part .notch {
-  fill: var(--part-fill);
-  stroke: var(--part-stroke);
+  fill: var(--part-deco);
+  stroke: var(--part-edge);
 }
 .board .part .lead {
   stroke: var(--lead);
@@ -475,7 +549,12 @@ svg.board {
   stroke-width: 3;
 }
 .board .part .label {
-  fill: var(--text);
+  /* Light text with a dark outline: readable on the dark bodies and on bare board alike. */
+  fill: var(--ic-text);
+  stroke: var(--part-edge);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
   font-size: 10px;
   pointer-events: none;
 }
@@ -488,6 +567,10 @@ svg.board {
 .board .part.selected .body {
   stroke: var(--select);
   stroke-width: 3;
+}
+.board .part.ghost .deco,
+.board .part.ghost .deco-line {
+  display: none;
 }
 .board .part.ghost .body,
 .board .part.ghost .lead,

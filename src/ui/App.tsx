@@ -27,6 +27,7 @@ import { EXAMPLES } from '../examples';
 import type { StartMessage, WorkerMessage } from '../worker/protocol';
 import { AspPanel, type Snapshot } from './AspPanel';
 import { BoardPair } from './BoardPair';
+import { ALL_LAYERS, type Layers } from './BoardView';
 import { buildSheet, buildSheetText } from './buildSheet';
 import { downloadText } from './download';
 import { Sparkline } from './Sparkline';
@@ -37,6 +38,7 @@ const UI_KEY = 'stripboard-optimiser-ui-v1';
 
 interface UiPrefs {
   netlistOpen?: boolean;
+  layers?: Partial<Layers>;
 }
 
 function loadUi(): UiPrefs {
@@ -155,6 +157,7 @@ export function App() {
   const [fixedRoute, setFixedRoute] = useState<FixedRoute | null>(saved?.fixedRoute ?? null);
   const [trim, setTrim] = useState<Trim | null>(saved?.trim ?? null);
   const [netlistOpen, setNetlistOpen] = useState(() => loadUi().netlistOpen ?? true);
+  const [layers, setLayers] = useState<Layers>(() => ({ ...ALL_LAYERS, ...loadUi().layers }));
   const [selected, setSelected] = useState<number | null>(null);
   const [hoverNet, setHoverNet] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -241,11 +244,11 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(UI_KEY, JSON.stringify({ netlistOpen } satisfies UiPrefs));
+      localStorage.setItem(UI_KEY, JSON.stringify({ netlistOpen, layers } satisfies UiPrefs));
     } catch {
       /* storage unavailable: fine */
     }
-  }, [netlistOpen]);
+  }, [netlistOpen, layers]);
 
   // --- optimiser ---------------------------------------------------------------
   const stop = useCallback(() => {
@@ -967,8 +970,28 @@ export function App() {
       </aside>
 
       <main className="main">
+        {problem && layout && evaluation && (
+          <div className="layers" role="group" aria-label="Show on board">
+            <span className="layers-title">Show</span>
+            {(
+              [
+                ['components', 'Components'],
+                ['labels', 'Labels'],
+                ['links', perfboard ? 'Jumpers' : 'Wire links'],
+                perfboard ? ['traces', 'Traces'] : ['cuts', 'Cuts'],
+                ['nets', 'Net colours'],
+              ] as [keyof Layers, string][]
+            ).map(([k, label]) => (
+              <label key={k}>
+                <input type="checkbox" checked={layers[k]} disabled={k === 'labels' && !layers.components} onChange={(e) => setLayers((l) => ({ ...l, [k]: e.target.checked }))} />
+                {label}
+              </label>
+            ))}
+          </div>
+        )}
         {problem && layout && evaluation ? (
           <BoardPair
+            layers={layers}
             problem={problem}
             layout={layout}
             route={evaluation.route}
