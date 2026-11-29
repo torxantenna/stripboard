@@ -98,7 +98,10 @@ export function BoardView(props: Props) {
     }
   };
 
-  const netOpacity = (net: string | null) => (hoverNet === null || net === hoverNet ? 1 : 0.25);
+  const netOpacity = (net: string | null) => (hoverNet === null || net === hoverNet ? 1 : 0.45);
+  /** While a net is highlighted every other net loses its colour, so the highlighted one stands out on both sides. */
+  const lit = (net: string | null) => hoverNet === null || net === hoverNet;
+  const netCol = (net: string | null, off = 'var(--muted)') => (net && layers.nets && lit(net) ? colors.get(net) : off);
 
   // Unused copper per strip = everything not covered by a segment.
   const segByStrip = useMemo(() => {
@@ -133,8 +136,8 @@ export function BoardView(props: Props) {
           height={S * 0.76}
           rx={2}
           className="net-seg"
-          fill={colors.get(seg.net)}
-          opacity={(copper ? 0.9 : 0.68) * netOpacity(seg.net)}
+          fill={netCol(seg.net, 'var(--copper)')}
+          opacity={lit(seg.net) ? 0.9 : 1}
           onPointerEnter={() => props.onHoverNet(seg.net)}
           onPointerLeave={() => props.onHoverNet(null)}
         >
@@ -164,8 +167,8 @@ export function BoardView(props: Props) {
       y1={cy(t.y1)}
       x2={cx(t.x2)}
       y2={cy(t.y2)}
-      stroke={layers.nets ? colors.get(t.net) : 'var(--copper-trace)'}
-      opacity={(copper ? 0.95 : 0.5) * netOpacity(t.net)}
+      stroke={netCol(t.net, 'var(--copper-trace)')}
+      opacity={0.95}
       onPointerEnter={() => props.onHoverNet(t.net)}
       onPointerLeave={() => props.onHoverNet(null)}
     >
@@ -196,16 +199,16 @@ export function BoardView(props: Props) {
         {straight ? (
           <>
             {!copper && <line className="halo" x1={x1} y1={y1} x2={x2} y2={y2} />}
-            <line className="core" x1={x1} y1={y1} x2={x2} y2={y2} stroke={colors.get(j.net)} />
+            <line className="core" x1={x1} y1={y1} x2={x2} y2={y2} stroke={netCol(j.net)} />
           </>
         ) : (
           <>
             <path className="insulation" d={d} />
-            <path className="core" d={d} stroke={colors.get(j.net)} />
+            <path className="core" d={d} stroke={netCol(j.net)} />
           </>
         )}
-        <circle cx={x1} cy={y1} r={S * 0.2} fill={straight ? colors.get(j.net) : undefined} />
-        <circle cx={x2} cy={y2} r={S * 0.2} fill={straight ? colors.get(j.net) : undefined} />
+        <circle cx={x1} cy={y1} r={S * 0.2} fill={straight ? netCol(j.net) : undefined} />
+        <circle cx={x2} cy={y2} r={S * 0.2} fill={straight ? netCol(j.net) : undefined} />
         <title>{`Jumper ${wireName(j)} (${straight ? 'straight' : 'insulated'}, net ${j.net})`}</title>
       </g>
     );
@@ -247,9 +250,9 @@ export function BoardView(props: Props) {
       onPointerLeave={() => props.onHoverNet(null)}
     >
       {!copper && <line className="halo" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} />}
-      <line className="core" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} stroke={colors.get(l.net)} />
-      <circle cx={cx(l.x)} cy={cy(l.y1)} r={S * 0.2} fill={colors.get(l.net)} />
-      <circle cx={cx(l.x)} cy={cy(l.y2)} r={S * 0.2} fill={colors.get(l.net)} />
+      <line className="core" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} stroke={netCol(l.net)} />
+      <circle cx={cx(l.x)} cy={cy(l.y1)} r={S * 0.2} fill={netCol(l.net)} />
+      <circle cx={cx(l.x)} cy={cy(l.y2)} r={S * 0.2} fill={netCol(l.net)} />
       <title>{`Link ${stripName(l.y1)}${l.x + 1}–${stripName(l.y2)}${l.x + 1} (net ${l.net})`}</title>
     </g>
   ));
@@ -306,7 +309,7 @@ export function BoardView(props: Props) {
         {body}
         {pins.map((p, pi) => {
           const net = c.pins[pi];
-          const col = net && layers.nets ? colors.get(net) : undefined;
+          const col = netCol(net ?? null);
           const x = cx(p.x);
           const y = cy(p.y);
           const r = S * 0.24;
