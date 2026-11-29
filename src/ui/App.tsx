@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { randomLayout, type AnnealStatus } from '../core/anneal';
 import { computeMetrics, costOf, evaluate, isClean } from '../core/cost';
 import { routeFromSolution } from '../core/solution';
@@ -39,6 +39,8 @@ const UI_KEY = 'stripboard-optimiser-ui-v1';
 interface UiPrefs {
   netlistOpen?: boolean;
   layers?: Partial<Layers>;
+  /** Unset: follow the system setting. */
+  theme?: 'light' | 'dark';
 }
 
 function loadUi(): UiPrefs {
@@ -158,6 +160,11 @@ export function App() {
   const [trim, setTrim] = useState<Trim | null>(saved?.trim ?? null);
   const [netlistOpen, setNetlistOpen] = useState(() => loadUi().netlistOpen ?? true);
   const [layers, setLayers] = useState<Layers>(() => ({ ...ALL_LAYERS, ...loadUi().layers }));
+  const [themePref, setThemePref] = useState<'light' | 'dark' | undefined>(() => loadUi().theme);
+  useLayoutEffect(() => {
+    if (themePref) document.documentElement.dataset.theme = themePref;
+    else delete document.documentElement.dataset.theme;
+  }, [themePref]);
   const [selected, setSelected] = useState<number | null>(null);
   const [hoverNet, setHoverNet] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
@@ -244,11 +251,11 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(UI_KEY, JSON.stringify({ netlistOpen, layers } satisfies UiPrefs));
+      localStorage.setItem(UI_KEY, JSON.stringify({ netlistOpen, layers, theme: themePref } satisfies UiPrefs));
     } catch {
       /* storage unavailable: fine */
     }
-  }, [netlistOpen, layers]);
+  }, [netlistOpen, layers, themePref]);
 
   // --- optimiser ---------------------------------------------------------------
   const stop = useCallback(() => {
@@ -518,6 +525,22 @@ export function App() {
         <p className="tagline">Automatic component placement and wiring for stripboard (Veroboard) and perfboard</p>
         <div className="spacer" />
         <div className="row">
+          <div className="seg theme-toggle" role="group" aria-label="Colour theme">
+            {(
+              [
+                ['system', 'System', 'Follow the system light/dark setting'],
+                ['light', '☀ Light', 'Light mode'],
+                ['dark', '☾ Dark', 'Dark mode'],
+              ] as const
+            ).map(([t, label, title]) => {
+              const on = (themePref ?? 'system') === t;
+              return (
+                <button key={t} className={on ? 'on' : ''} aria-pressed={on} title={title} onClick={() => setThemePref(t === 'system' ? undefined : t)}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <button onClick={exportSheet} disabled={!sheet}>
             Build sheet
           </button>

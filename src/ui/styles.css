@@ -28,10 +28,13 @@
   --select: #ff8a00;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
 }
 
+/* Dark theme: follows the system unless the page sets data-theme (keep both blocks in step). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    color-scheme: dark;
     --bg: #17181a;
     --panel: #212225;
     --border: #36383c;
@@ -60,6 +63,36 @@
     --copper-trace: #a56d35;
     --seg-edge: #b07a45;
   }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #17181a;
+  --panel: #212225;
+  --border: #36383c;
+  --text: #e9e7e3;
+  --muted: #9b978f;
+  --accent: #e08a3c;
+  --accent-text: #1b1206;
+  --ok: #6ccf8a;
+  --ok-bg: #1d3325;
+  --bad: #ff8a80;
+  --bad-bg: #3a1f1d;
+  --warn: #f0c060;
+  --pcb: #2b2721;
+  --copper: #8d5a2b;
+  --hole: #d6d1c7;
+  --part-stroke: #c9c4bb;
+  --ic-fill: #45464a;
+  --part-edge: #0b0b0c;
+  --part-deco: #a19b90;
+  --part-metal: #9aa0a8;
+  --ic-text: #f2efe8;
+  --lead: #8a867e;
+  --link-halo: #0b0b0c;
+  --cut-mark: #ffffff;
+  --cut-outline: #000000;
+  --copper-trace: #a56d35;
+  --seg-edge: #b07a45;
 }
 
 * {
@@ -584,6 +617,25 @@ svg.board {
 .board .part.ghost .pin {
   fill: #c9ccd1;
   stroke-width: 2;
+}
+/* The selected part's outline on the copper side, so you can find its pins to solder. */
+.board .part.ghost.selected .body,
+.board .part.ghost.selected .notch {
+  fill: var(--select);
+  fill-opacity: 0.18;
+  stroke: var(--select);
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.board .part.ghost.selected .lead {
+  stroke: var(--select);
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.board .part.ghost.selected .pin {
+  fill: var(--select);
 }
 .board .ratsnest {
   stroke: var(--bad);
