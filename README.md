@@ -177,7 +177,7 @@ npx vite preview --port 4173 &
 npm run e2e
 ```
 
-- `npm test` runs the unit tests: parser, footprints, router, verifier, a router-vs-verifier property test, and annealing on every example, for stripboard and for perfboard (each wiring option).
+- `npm test` runs the unit tests: parser, footprints, router, verifier, a router-vs-verifier property test, and annealing on every example, for stripboard and for perfboard (each wiring option; the examples marked `large` are left to the baseline on perfboard).
 - `npm run build` typechecks and builds into `dist/`.
 - `npm run bench` reports layout quality and speed for each example.
 - `npm run e2e` drives the built app with Playwright (including the clingo solver and perfboard mode) and saves screenshots to `screenshots/`.
