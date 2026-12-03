@@ -12,7 +12,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "node e2e/smoke.cjs",
-    "bench": "BENCH=1 vitest run tests/bench.test.ts --silent=false"
+    "bench": "BENCH=1 vitest run tests/bench.test.ts --silent=false",
+    "baseline": "node --import ./scripts/register-ts.mjs scripts/baseline.ts",
+    "baseline:update": "node --import ./scripts/register-ts.mjs scripts/baseline.ts --update"
   },
   "dependencies": {
     "clingo-wasm": "0.6.0",
@@ -20,11 +22,15 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/node": "22.20.7",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.2.1",
     "typescript": "6.0.3",
     "vite": "8.3.5",
     "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

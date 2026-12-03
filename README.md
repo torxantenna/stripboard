@@ -185,9 +185,46 @@ npm run e2e
 - `BENCH=1 FULL=1 npm run bench` runs annealing followed by clingo window search (full model).
 - `BENCH=1 PERF=1 npm run bench` anneals every example on perfboard under each wiring option (`ITERS`, `RESTARTS`, `EX`, `VAR` narrow it).
 
+### Baseline: catching regressions in layout quality
+
+```bash
+npm run baseline
+```
+
+This anneals every example with fixed seeds and compares the results with the recorded baseline in `bench/baseline.json`. It runs the app's default settings in two suites:
+- **stripboard:** 60k iterations × 3 restarts, seeds 1–5
+- **perfboard:** 20k iterations × 3 restarts, seeds 1–3, traces + straight jumpers
+
+Runs are spread over worker threads, one per CPU core; it needs Node 22.18 or later, which runs the TypeScript directly. For each case it reports:
+- how many seeds gave a clean layout that passes the verifier
+- the mean and best cost, area, cuts and links
+- time per iteration
+
+Costs are scored with a fixed copy of the weights (`SCORE_WEIGHTS` in `scripts/baseline/lib.ts`), so retuning the annealer's own weights doesn't move the yardstick.
+
+How to read the status column:
+- **identical:** every seed gave exactly the same layout metrics. The annealer is deterministic, so a pure refactor or speed-up should show this.
+- **same / better / worse:** the mean cost moved by less than / more than the noise threshold. The threshold is the larger of `--tol` (default 3%) and twice the standard error estimated from the spread over seeds. Single circuits vary by 5–12% between seeds, so a circuit has to move by roughly 7–15% to count.
+- **suite overall:** the average change over all circuits of a suite, with its own pooled threshold. This catches small regressions shared by many circuits.
+- **unclean:** fewer seeds produced a buildable, verified layout than before. This is always a regression.
+- **stale / new:** the circuit, the suite settings or the scoring changed, or there is no recorded entry yet. These are listed but not compared.
+
+The command exits with status 1 on any regression (`worse`, `unclean`, or a suite overall `worse`). Timing is reported but never fails the check, because it depends on the machine.
+
+```bash
+npm run baseline:update
+```
+
+After an intended change, this records the new results; commit `bench/baseline.json` along with it. Options, passed after `--`:
+- `--only 555,lm386` and `--suite stripboard` narrow the run. With `--update`, only those entries are replaced.
+- `--jobs N` sets the number of worker threads.
+- `--tol 0.05` changes the threshold.
+- `--save run.json` keeps this run's results, to compare two branches with `--file run.json`.
+
 Code layout:
 - `src/core`: the engine, pure TypeScript with no DOM. `route.ts` is the stripboard router and `perfroute.ts` the perfboard router; `verify.ts` has a verifier for each.
 - `src/asp`: the ASP encoding and the clingo-wasm wrapper.
 - `src/worker`: the Web Worker wrapper.
 - `src/ui`: the React app.
 - `src/examples`: the built-in circuits.
+- `scripts/baseline.ts` and `scripts/baseline/`: the baseline runner (`npm run baseline`); results are in `bench/baseline.json`.
