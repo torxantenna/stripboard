@@ -209,6 +209,25 @@ How to read the status column:
 - **unclean:** fewer seeds produced a buildable, verified layout than before. This is always a regression.
 - **stale / new:** the circuit, the suite settings or the scoring changed, or there is no recorded entry yet. These are listed but not compared.
 
+Recorded baseline (means over seeds; area is in holes; a full run takes about 12 minutes on 4 cores, `--suite stripboard` about 2):
+
+| Circuit | Parts | Stripboard: clean · area · cuts · links | Perfboard: clean · area · jumpers |
+|---|---|---|---|
+| LED + resistor | 3 | 5/5 · 14 · 1 · 0 | 3/3 · 10 · 0 |
+| 555 flasher | 8 | 5/5 · 111 · 5.2 · 7.2 | 3/3 · 76 · 1.3 |
+| Transistor astable | 11 | 5/5 · 103 · 4.2 · 4.6 | 3/3 · 66 · 0.3 |
+| LM386 amplifier | 12 | 5/5 · 140 · 8.8 · 9.0 | 3/3 · 93 · 0.3 |
+| TL072 filter | 14 | 5/5 · 190 · 7.8 · 10.4 | 3/3 · 135 · 0.7 |
+| Guitar pedal (arXiv:2512.04910) | 18 | 5/5 · 213 · 8.2 · 8.8 | 3/3 · 173 · 0 |
+| 555 + 4017 chaser | 19 | 5/5 · 377 · 21 · 22 | 3/3 · 240 · 4.3 |
+| Discrete headphone amp | 30 | 5/5 · 454 · 11.4 · 15.8 | 3/3 · 407 · 3.3 |
+| 8-LED VU meter | 44 | 5/5 · 1406 · 43 · 42.8 | **1/3** · 1618 · 18.3 |
+
+What the larger circuits show:
+- **Board use per part grows with circuit size.** On stripboard it is about 12–15 holes per part up to 30 parts (pedal, amplifier), 20 for the chaser, and 32 for the VU meter. The VU meter's layouts span 32–37 of the board's 37 strips, so the search is not compacting large circuits.
+- **Perfboard does not scale to the VU meter at the default budget.** Only one seed in three is buildable, and a seed takes about 5 minutes (5.5 ms per iteration against 0.14 ms on stripboard).
+- **The guitar pedal is about the paper's size.** Li reports 12×18 = 216 holes, without cuts or links; the annealer's layouts are about 213 holes including them. The paper's grid has no part footprints, though, so the two figures are not strictly comparable.
+
 The command exits with status 1 on any regression (`worse`, `unclean`, or a suite overall `worse`). Timing is reported but never fails the check, because it depends on the machine.
 
 ```bash
