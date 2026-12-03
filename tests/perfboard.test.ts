@@ -160,7 +160,8 @@ describe('perfboard annealing', () => {
     ['traces + straight jumpers', PERF],
     ['point to point', P2P],
   ] as const) {
-    for (const ex of EXAMPLES) {
+    // The large examples take too long here; the baseline covers them at the app's settings.
+    for (const ex of EXAMPLES.filter((e) => !e.large)) {
       it(`finds a clean, verified ${name} layout for "${ex.name}"`, () => {
         const p = makeProblem(parseNetlist(ex.source).netlist!);
         const best = new Annealer(p, { iterations: 8000, restarts: 1, seed: 7, weights: DEFAULT_WEIGHTS, route: opts }).run();
