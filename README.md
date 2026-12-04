@@ -19,7 +19,7 @@ This app adds what that model is missing:
 
 - **Real footprints with rotation.** Supported: axial parts with a variable lead span, radial cans, DIP, SIP/headers, TO-92/TO-220, pots and wire pads.
 - **Cut derivation.** On each strip, every change of net between neighbouring pins needs one cut in a hole that is free (or between two holes if you choose that cut mode).
-- **Link routing.** If a net ends up on several strips, its pieces are joined with straight vertical links. The router uses Kruskal over strip pairs, keeps link wires clear of pins, bodies and other links, and leaves a cuttable hole in each gap.
+- **Link routing.** If a net ends up on several strips, its pieces are joined with wire links. The router uses Kruskal over strip pairs and leaves a cuttable hole in each gap. By default links are bare vertical wires kept clear of pins, bodies and other links; insulated links may pass over anything and may also run along a strip or at any angle (see [Wire links](#wire-links-bare-or-insulated)).
 - **An independent verifier.** It simulates the copper as union-find over holes, splitting strips at cuts and joining them through links. It then checks connectivity against the netlist: no open nets, no shorts, no overlaps, and nothing off the board.
 - **Simulated annealing.** The search moves, rotates, re-spans and swaps parts, and also snaps a pin onto a strip its net already uses. The cost is a weighted sum of penalties (unrouted connections, shorts, overlaps) plus board area, cuts, links and link length. The paper's TD metric is reported alongside the other results, and you can weight it if you want.
 
@@ -53,7 +53,8 @@ Findings on the built-in examples:
 The **Full** model (the panel's default) treats the whole layout as one ASP problem. Clingo chooses where every part goes, every track cut and every wire link together.
 
 - **Copper and cuts:** neighbouring holes on a strip are connected unless clingo places a cut there.
-- **Links:** they are vertical, at most `maxlink` strips long, and never pass over pins, bodies or other links.
+- **Links:** they are vertical and at most `maxlink` strips long. Bare links never pass over pins, bodies or other links. Insulated links may, so only their end holes must be free.
+  - Clingo never adds links along a strip or at an angle. Those already on the layout are carried into each window: fixed outside it, and optional inside it, so clingo can drop one that is no longer needed (`wire/4`).
 - **Correctness by construction.** Each net has a root pin, and connectivity spreads from it through copper and links (`reach/3`). Two rules then hold:
   - every pin of a net must be reached
   - no hole may be reached by two nets
@@ -83,6 +84,19 @@ Results after annealing (60k iterations × 3 restarts), then 30 s of clingo wind
 | Transistor astable | 146 | 144 | shorter links |
 | TL072 filter | 264 | 255 | −1 cut, −1 link |
 | LM386 amplifier | 219 | 204 | −2 cuts, −2 links |
+
+## Wire links: bare or insulated
+
+Settings → **Wire links** (stripboard) chooses what a link may be:
+
+- **Bare, vertical** (default): tinned wire across the strips. It can't pass over pins, bodies or other links, so the parts have to leave a clear column for every link.
+- **Insulated, straight:** vertical, or along a strip. An insulated wire may pass over anything, so only its two end holes must be free.
+  - A link along a strip joins two pieces of one net that another net separates on the same strip. A bare link can never do that, because the other net's pins are in the way.
+- **Insulated, any angle:** between any free hole of one piece of copper and any free hole of another.
+
+The router picks each insulated link's ends to keep it short and close to its net's pins, so the cuts next to it keep their room. Bare links are still allowed, and checked as bare, when insulated ones are. The verifier enforces the chosen option: no insulated links in bare mode, no angled ones in straight mode. Insulated links cost an extra **Insulated link** weight (default 2) for stripping and fitting them, so the optimiser uses them only when they save more than that.
+
+On the board, insulated links are drawn with a sheath and a slight bow, so overlapping and crossing wires stay readable. The build sheet marks them *insulated*.
 
 ## Perfboard
 
@@ -177,7 +191,7 @@ npx vite preview --port 4173 &
 npm run e2e
 ```
 
-- `npm test` runs the unit tests: parser, footprints, router, verifier, a router-vs-verifier property test, and annealing on every example, for stripboard and for perfboard (each wiring option; the examples marked `large` are left to the baseline on perfboard).
+- `npm test` runs the unit tests: parser, footprints, router, verifier, a router-vs-verifier property test, and annealing on every example, for stripboard and for perfboard (each wiring option; the examples marked `large` are left to the baseline on perfboard). Stripboard's insulated link modes get their own router, verifier, property, annealing and clingo window-search tests.
 - `npm run build` typechecks and builds into `dist/`.
 - `npm run bench` reports layout quality and speed for each example.
 - `npm run e2e` drives the built app with Playwright (including the clingo solver and perfboard mode) and saves screenshots to `screenshots/`.
@@ -191,9 +205,10 @@ npm run e2e
 npm run baseline
 ```
 
-This anneals every example with fixed seeds and compares the results with the recorded baseline in `bench/baseline.json`. It runs the app's default settings in two suites:
+This anneals every example with fixed seeds and compares the results with the recorded baseline in `bench/baseline.json`. It runs the app's default settings in two suites, plus stripboard's insulated link options in two more:
 - **stripboard:** 60k iterations × 3 restarts, seeds 1–5
 - **perfboard:** 20k iterations × 3 restarts, seeds 1–3, traces + straight jumpers
+- **stripboard-insulated** and **stripboard-angled:** as stripboard, with insulated straight or any-angle links, seeds 1–3
 
 Runs are spread over worker threads, one per CPU core; it needs Node 22.18 or later, which runs the TypeScript directly. For each case it reports:
 - how many seeds gave a clean layout that passes the verifier

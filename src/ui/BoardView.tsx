@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type PointerEvent as RPointerEvent, type Ref
 import { geometry, placedGeometry, radialRadius } from '../core/footprints';
 import type { Problem } from '../core/problem';
 import { stripName } from '../core/route';
-import type { BoardType, Hole, Layout, Placement, RouteResult, Wire } from '../core/types';
+import { linkX2, type BoardType, type Hole, type Layout, type Link, type Placement, type RouteResult, type Wire } from '../core/types';
 import { netColorMap } from './netColors';
 import { partArt } from './partArt';
 
@@ -176,42 +176,51 @@ export function BoardView(props: Props) {
     </line>
   ));
 
-  const jumpers = (route.jumpers ?? []).map((j, i) => {
-    const x1 = cx(j.x1);
-    const y1 = cy(j.y1);
-    const x2 = cx(j.x2);
-    const y2 = cy(j.y2);
-    const straight = j.x1 === j.x2 || j.y1 === j.y2;
-    // Angled jumpers are insulated wires: draw them with a slight bow so crossings read clearly.
+  /**
+   * A wire on the component side. Bare wire is drawn as a plain line; insulated wire with a
+   * sheath and a slight bow (more for angled wires), so crossings and overlaps read clearly.
+   */
+  const drawWire = (key: string, w: Wire, insulated: boolean, title: string) => {
+    const x1 = cx(w.x1);
+    const y1 = cy(w.y1);
+    const x2 = cx(w.x2);
+    const y2 = cy(w.y2);
+    const straight = w.x1 === w.x2 || w.y1 === w.y2;
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-    const bow = straight ? 0 : Math.min(S * 0.8, len * 0.12);
+    const bow = !insulated ? 0 : straight ? Math.min(S * 0.35, len * 0.06) : Math.min(S * 0.8, len * 0.12);
     const qx = (x1 + x2) / 2 + ((y2 - y1) / len) * bow;
     const qy = (y1 + y2) / 2 - ((x2 - x1) / len) * bow;
     const d = `M${x1} ${y1}Q${qx} ${qy} ${x2} ${y2}`;
     return (
       <g
-        key={`j${i}`}
-        className={`${straight ? 'link' : 'wire'}${copper ? ' link-under' : ''}`}
-        opacity={netOpacity(j.net)}
-        onPointerEnter={() => props.onHoverNet(j.net)}
+        key={key}
+        className={`${insulated ? 'wire' : 'link'}${copper ? ' link-under' : ''}`}
+        opacity={netOpacity(w.net)}
+        onPointerEnter={() => props.onHoverNet(w.net)}
         onPointerLeave={() => props.onHoverNet(null)}
       >
-        {straight ? (
+        {insulated ? (
           <>
-            {!copper && <line className="halo" x1={x1} y1={y1} x2={x2} y2={y2} />}
-            <line className="core" x1={x1} y1={y1} x2={x2} y2={y2} stroke={netCol(j.net)} />
+            <path className="insulation" d={d} />
+            <path className="core" d={d} stroke={netCol(w.net)} />
           </>
         ) : (
           <>
-            <path className="insulation" d={d} />
-            <path className="core" d={d} stroke={netCol(j.net)} />
+            {!copper && <line className="halo" x1={x1} y1={y1} x2={x2} y2={y2} />}
+            <line className="core" x1={x1} y1={y1} x2={x2} y2={y2} stroke={netCol(w.net)} />
           </>
         )}
-        <circle cx={x1} cy={y1} r={S * 0.2} fill={straight ? netCol(j.net) : undefined} />
-        <circle cx={x2} cy={y2} r={S * 0.2} fill={straight ? netCol(j.net) : undefined} />
-        <title>{`Jumper ${wireName(j)} (${straight ? 'straight' : 'insulated'}, net ${j.net})`}</title>
+        <circle cx={x1} cy={y1} r={S * 0.2} fill={insulated ? undefined : netCol(w.net)} />
+        <circle cx={x2} cy={y2} r={S * 0.2} fill={insulated ? undefined : netCol(w.net)} />
+        <title>{title}</title>
       </g>
     );
+  };
+
+  // Perfboard jumpers: straight ones are bare wire, angled ones insulated.
+  const jumpers = (route.jumpers ?? []).map((j, i) => {
+    const straight = j.x1 === j.x2 || j.y1 === j.y2;
+    return drawWire(`j${i}`, j, !straight, `Jumper ${wireName(j)} (${straight ? 'straight' : 'insulated'}, net ${j.net})`);
   });
 
   const cuts = route.cuts.map((c, i) => {
@@ -241,21 +250,11 @@ export function BoardView(props: Props) {
     );
   });
 
-  const links = route.links.map((l, i) => (
-    <g
-      key={`l${i}`}
-      className={copper ? 'link link-under' : 'link'}
-      opacity={netOpacity(l.net)}
-      onPointerEnter={() => props.onHoverNet(l.net)}
-      onPointerLeave={() => props.onHoverNet(null)}
-    >
-      {!copper && <line className="halo" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} />}
-      <line className="core" x1={cx(l.x)} y1={cy(l.y1)} x2={cx(l.x)} y2={cy(l.y2)} stroke={netCol(l.net)} />
-      <circle cx={cx(l.x)} cy={cy(l.y1)} r={S * 0.2} fill={netCol(l.net)} />
-      <circle cx={cx(l.x)} cy={cy(l.y2)} r={S * 0.2} fill={netCol(l.net)} />
-      <title>{`Link ${stripName(l.y1)}${l.x + 1}–${stripName(l.y2)}${l.x + 1} (net ${l.net})`}</title>
-    </g>
-  ));
+  // Stripboard links. Bare ones never pass over parts; insulated ones may, so they are drawn on top.
+  const linkWire = (l: Link): Wire => ({ net: l.net, x1: l.x, y1: l.y1, x2: linkX2(l), y2: l.y2 });
+  const linkTitle = (l: Link) => `Link ${wireName(linkWire(l))} (${l.insulated ? 'insulated, ' : ''}net ${l.net})`;
+  const links = route.links.flatMap((l, i) => (l.insulated ? [] : [drawWire(`l${i}`, linkWire(l), false, linkTitle(l))]));
+  const insulatedLinks = route.links.flatMap((l, i) => (l.insulated ? [drawWire(`l${i}`, linkWire(l), true, linkTitle(l))] : []));
 
   const parts = problem.netlist.components.map((c, i) => {
     const fp = problem.fps[i];
@@ -417,6 +416,7 @@ export function BoardView(props: Props) {
         <>
           {layers.components && parts}
           {layers.links && links}
+          {layers.links && insulatedLinks}
           {layers.links && jumpers}
           {layers.cuts && cuts}
         </>
@@ -426,6 +426,7 @@ export function BoardView(props: Props) {
           {layers.cuts && cuts}
           {layers.links && links}
           {layers.components && parts}
+          {layers.links && insulatedLinks}
           {layers.links && jumpers}
         </>
       )}

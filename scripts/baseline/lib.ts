@@ -27,6 +27,9 @@ export interface SuiteConfig {
 export const SUITES: Record<string, SuiteConfig> = {
   // The app's stripboard defaults.
   stripboard: { iterations: 60000, restarts: 3, seeds: [1, 2, 3, 4, 5], route: { cutMode: 'hole' } },
+  // Stripboard with insulated wire links (straight, then any angle); fewer seeds than the default.
+  'stripboard-insulated': { iterations: 60000, restarts: 3, seeds: [1, 2, 3], route: { cutMode: 'hole', links: 'insulated' } },
+  'stripboard-angled': { iterations: 60000, restarts: 3, seeds: [1, 2, 3], route: { cutMode: 'hole', links: 'angled' } },
   // The app's perfboard defaults (traces + straight jumpers); routing is slower, so fewer seeds.
   perfboard: {
     iterations: 20000,

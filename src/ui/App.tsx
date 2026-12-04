@@ -17,6 +17,8 @@ import {
   type CostWeights,
   type Cut,
   type CutMode,
+  type LinkMode,
+  type RouteOptions,
   type Layout,
   type Link,
   type Netlist,
@@ -56,6 +58,8 @@ interface Settings {
   restarts: number;
   seed: number;
   cutMode: CutMode;
+  /** Stripboard wire links. */
+  links: LinkMode;
   boardType: BoardType;
   perf: PerfOptions;
   boardMode: 'auto' | 'custom';
@@ -73,6 +77,7 @@ const DEFAULT_SETTINGS: Settings = {
   restarts: 3,
   seed: 1,
   cutMode: 'hole',
+  links: 'bare',
   boardType: 'stripboard',
   perf: DEFAULT_PERF,
   boardMode: 'auto',
@@ -134,7 +139,8 @@ const WEIGHT_LABELS: Record<BoardType, [keyof CostWeights, string][]> = {
     ['area', 'Board area (per hole)'],
     ['cut', 'Track cut'],
     ['link', 'Wire link'],
-    ['linkLength', 'Link length (per strip)'],
+    ['linkLength', 'Link length (per hole)'],
+    ['insulated', 'Insulated link (extra)'],
     ['paperTD', 'Paper TD (per strip)'],
     ['unrouted', 'Unrouted connection'],
     ['short', 'Short'],
@@ -218,23 +224,23 @@ export function App() {
 
   const perfboard = settings.boardType === 'perfboard';
   const routeOpts = useMemo(
-    () => ({ cutMode: settings.cutMode, board: settings.boardType, perf: settings.perf }),
-    [settings.cutMode, settings.boardType, settings.perf],
+    (): RouteOptions => ({ cutMode: settings.cutMode, links: settings.links, board: settings.boardType, perf: settings.perf }),
+    [settings.cutMode, settings.links, settings.boardType, settings.perf],
   );
   // Cuts and links chosen by clingo apply to stripboard only.
   const usingFixedRoute = !!(!perfboard && layout && fixedRoute && fixedRoute.key === layoutKey(layout));
   const evaluation = useMemo(() => {
     if (!problem || !layout) return null;
     if (usingFixedRoute && fixedRoute) {
-      const route = routeFromSolution(problem, layout, fixedRoute.cuts, fixedRoute.links);
+      const route = routeFromSolution(problem, layout, fixedRoute.cuts, fixedRoute.links, settings.links);
       const metrics = computeMetrics(problem, layout, route);
       return { route, metrics, cost: costOf(metrics, settings.weights) };
     }
     return evaluate(problem, layout, routeOpts, settings.weights);
-  }, [problem, layout, routeOpts, settings.weights, fixedRoute, usingFixedRoute]);
+  }, [problem, layout, routeOpts, settings.weights, settings.links, fixedRoute, usingFixedRoute]);
   const verification = useMemo(
-    () => (problem && layout && evaluation ? verifyRoute(problem, layout, evaluation.route, usingFixedRoute ? { cutMode: settings.cutMode } : routeOpts) : null),
-    [problem, layout, evaluation, routeOpts, usingFixedRoute, settings.cutMode],
+    () => (problem && layout && evaluation ? verifyRoute(problem, layout, evaluation.route, usingFixedRoute ? { cutMode: settings.cutMode, links: settings.links } : routeOpts) : null),
+    [problem, layout, evaluation, routeOpts, usingFixedRoute, settings.cutMode, settings.links],
   );
 
   // --- persistence -------------------------------------------------------------
@@ -744,13 +750,34 @@ export function App() {
               {!settings.perf.traces && <p className="hint small">Without traces, every connection is an insulated wire soldered pad to pad.</p>}
             </>
           ) : (
-            <label className="field">
-              <span>Track cuts</span>
-              <select value={settings.cutMode} onChange={(e) => setSettings((s) => ({ ...s, cutMode: e.target.value as CutMode }))}>
-                <option value="hole">At a hole (spot-face cutter)</option>
-                <option value="between">Between holes (knife)</option>
-              </select>
-            </label>
+            <>
+              <label className="field">
+                <span>Track cuts</span>
+                <select value={settings.cutMode} onChange={(e) => setSettings((s) => ({ ...s, cutMode: e.target.value as CutMode }))}>
+                  <option value="hole">At a hole (spot-face cutter)</option>
+                  <option value="between">Between holes (knife)</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Wire links</span>
+                <select data-testid="link-mode" value={settings.links} onChange={(e) => {
+                    setSettings((s) => ({ ...s, links: e.target.value as LinkMode }));
+                    // Clingo's links were chosen for the old mode: let the router redo them.
+                    setFixedRoute(null);
+                  }}
+                >
+                  <option value="bare">Bare, vertical (clear of parts and other links)</option>
+                  <option value="insulated">Insulated, straight (may pass over anything)</option>
+                  <option value="angled">Insulated, any angle</option>
+                </select>
+              </label>
+              {settings.links !== 'bare' && (
+                <p className="hint small">
+                  Insulated links only need their two end holes free, so parts pack tighter. Each one costs the <em>Insulated link</em> weight on
+                  top of a bare link.
+                </p>
+              )}
+            </>
           )}
           <div className="row">
             <label className="field">
@@ -783,7 +810,7 @@ export function App() {
             {WEIGHT_LABELS[settings.boardType].map(([k, label]) => (
               <label className="field inline" key={k}>
                 <span>{label}</span>
-                <input type="number" min={0} step="any" value={settings.weights[k]} onChange={(e) => setWeight(k, Math.max(0, +e.target.value || 0))} />
+                <input type="number" min={0} step="any" value={settings.weights[k] ?? 0} onChange={(e) => setWeight(k, Math.max(0, +e.target.value || 0))} />
               </label>
             ))}
             <button onClick={() => setSettings((s) => ({ ...s, weights: DEFAULT_WEIGHTS }))}>Reset weights</button>
@@ -834,6 +861,7 @@ export function App() {
             problem={searchProblem}
             currentMetrics={m ?? null}
             cutMode={settings.cutMode}
+            linkMode={settings.links}
             weights={settings.weights}
             sa={saSnap}
             disabled={running}
@@ -906,7 +934,9 @@ export function App() {
                       <tr>
                         <td>Wire links</td>
                         <td>
-                          {m.links} (total {m.linkLength} strips)
+                          {m.links}
+                          {m.insulated > 0 && m.insulated < m.links ? `, ${m.insulated} insulated` : m.insulated > 0 ? ' insulated' : ''} (total{' '}
+                          {Number.isInteger(m.linkLength) ? m.linkLength : m.linkLength.toFixed(1)} holes)
                         </td>
                       </tr>
                     </>

@@ -1,6 +1,6 @@
 import { geometry, placedGeometry } from '../core/footprints';
 import type { Problem } from '../core/problem';
-import type { BoardSize, CostWeights, Cut, CutMode, Layout, Link, Rotation } from '../core/types';
+import { linkX2, type BoardSize, type CostWeights, type Cut, type CutMode, type Layout, type Link, type LinkMode, type Rotation } from '../core/types';
 
 /**
  * - `paper`: the model of arXiv:2512.04910 lifted onto real footprints. Every net must lie on a
@@ -39,6 +39,12 @@ export interface AspOptions {
   weights?: CostWeights;
   /** Full mode: longest wire link, in strips. */
   maxLink?: number;
+  /**
+   * Full mode: the kind of wire links. Clingo chooses vertical links only; with insulated links
+   * they may pass over parts and other links. Angled and along-strip links of the `hint` are
+   * kept as they are (optional inside the region, fixed outside it).
+   */
+  links?: LinkMode;
   /** Full mode: a known solution to steer the search towards (domain heuristics). */
   hint?: { layout: Layout; cuts: Cut[]; links: Link[] };
   /** Full mode: indices of components fixed at their `hint` placement (window search). */
@@ -120,24 +126,52 @@ ${
 #minimize { A@1,area : board_area(A) }.
 `;
 
-const rulesFull = (cutMode: CutMode, w: { cut: number; link: number; len: number; area: number }, anchored: boolean) => `
+const rulesFull = (
+  cutMode: CutMode,
+  w: { cut: number; link: number; len: number; area: number; insulated: number },
+  anchored: boolean,
+  insulated: boolean,
+) => `
 % ===== full model: placement + track cuts + wire links + electrical correctness =========
 pinat(X0+DX,Y0+DY) :- place(C,V,X0,Y0), vpin(C,V,DX,DY).
 occupied(X,Y) :- place(C,V,X0,Y0), covers(C,V,X0,Y0,X,Y).
 
-% --- wire links: vertical, at most maxlink strips, never over pins, bodies or other links ---
+${
+  insulated
+    ? `% --- wire links: insulated, vertical, at most maxlink strips; they may pass over anything,
+% but each end needs a free hole of its own ---------------------------------------------`
+    : `% --- wire links: bare, vertical, at most maxlink strips, never over pins, bodies or other links ---`
+}
 lc(X,A,B) :- hole(X,A), hole(X,B), A < B, B - A <= maxlink, inregion(X,A), inregion(X,B).
 lc(X,A,B) :- fixedlink(X,A,B).
 { link(X,A,B) : lc(X,A,B), not fixedlink(X,A,B) }.
 link(X,A,B) :- fixedlink(X,A,B).
 #defined fixedlink/3.
 #defined fixedcut/2.
-:- link(X,A,B), Y = A..B, occupied(X,Y).
-:- hole(X,Y), 2 { link(X,A,B) : lc(X,A,B), A <= Y, Y <= B }.
+${
+  insulated
+    ? `:- link(X,A,_), occupied(X,A).
+:- link(X,_,B), occupied(X,B).
+:- hole(X,Y), 2 { link(X,Y,B) : lc(X,Y,B); link(X,A,Y) : lc(X,A,Y) }.`
+    : `:- link(X,A,B), Y = A..B, occupied(X,Y).
+:- hole(X,Y), 2 { link(X,A,B) : lc(X,A,B), A <= Y, Y <= B }.`
+}
 linkend(X,A) :- link(X,A,_).
 linkend(X,B) :- link(X,_,B).
+
+% --- angled and along-strip insulated links of the starting layout: fixed outside the
+% region, optional inside it --------------------------------------------------------------
+wire(X1,Y1,X2,Y2) :- fixedwire(X1,Y1,X2,Y2).
+{ wire(X1,Y1,X2,Y2) : optwire(X1,Y1,X2,Y2,_) }.
+#defined fixedwire/4.
+#defined optwire/5.
+wireend(X1,Y1) :- wire(X1,Y1,_,_).
+wireend(X2,Y2) :- wire(_,_,X2,Y2).
+:- wireend(X,Y), occupied(X,Y).
+:- wireend(X,Y), linkend(X,Y).
 used(X,Y) :- pinat(X,Y).
 used(X,Y) :- linkend(X,Y).
+used(X,Y) :- wireend(X,Y).
 
 % --- track cuts ----------------------------------------------------------------------
 ${
@@ -165,27 +199,34 @@ reach(N,X+1,Y) :- reach(N,X,Y), edge(X,Y).
 reach(N,X,Y)   :- reach(N,X+1,Y), edge(X,Y).
 reach(N,X,B)   :- reach(N,X,A), link(X,A,B).
 reach(N,X,A)   :- reach(N,X,B), link(X,A,B).
+reach(N,X2,Y2) :- reach(N,X1,Y1), wire(X1,Y1,X2,Y2).
+reach(N,X1,Y1) :- reach(N,X2,Y2), wire(X1,Y1,X2,Y2).
 % no opens: every pin of a net is reached from its root
 :- netat(N,X,Y), not reach(N,X,Y).
 % no shorts: no copper carries two nets
 :- hole(X,Y), 2 { reach(N,X,Y) : net(N) }.
 % links must join copper of the net they belong to (no dangling or useless links)
 :- link(X,A,B), not reach(_,X,A).
+:- wire(X1,Y1,_,_), not reach(_,X1,Y1).
 
 % links count towards the used area
 usedx(X) :- link(X,_,_).
 usedy(A) :- link(_,A,_).
 usedy(B) :- link(_,_,B).
+usedx(X) :- wireend(X,_).
+usedy(Y) :- wireend(_,Y).
 ${anchored ? `% symmetry breaking: translate the layout to the board's corner
 :- minx(M), M > 0.
 :- miny(M), M > 0.` : '% parts are fixed, so the layout is already anchored'}
 
 % --- objective: the annealer's weighted cost (scaled to integers) ------------------------
 #minimize { ${w.cut},cut,X,Y : cut(X,Y) }.
-#minimize { ${w.link}+${w.len}*(B-A),link,X,A,B : link(X,A,B) }.
+#minimize { ${w.link + (insulated ? w.insulated : 0)}+${w.len}*(B-A),link,X,A,B : link(X,A,B) }.
+#minimize { C,wire,X1,Y1,X2,Y2 : wire(X1,Y1,X2,Y2), optwire(X1,Y1,X2,Y2,C) }.
 #minimize { ${w.area}*A,area : board_area(A) }.
 #show cut/2.
 #show link/3.
+#show wire/4.
 `;
 
 /**
@@ -196,7 +237,7 @@ ${anchored ? `% symmetry breaking: translate the layout to the board's corner
 export function canonicalCuts(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], cutMode: CutMode): Cut[] {
   const used = new Set<string>();
   layout.forEach((p, ci) => placedGeometry(problem.fps[ci], p).pins.forEach((h) => used.add(`${h.x},${h.y}`)));
-  for (const l of links) used.add(`${l.x},${l.y1}`).add(`${l.x},${l.y2}`);
+  for (const l of links) used.add(`${l.x},${l.y1}`).add(`${linkX2(l)},${l.y2}`);
   const out = new Map<string, Cut>();
   for (const c of [...cuts].sort((a, b) => a.y - b.y || a.x - b.x)) {
     let x = c.x;
@@ -219,7 +260,7 @@ export function canonicalCuts(problem: Problem, layout: Layout, cuts: Cut[], lin
 export function centreCuts(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], cutMode: CutMode, holes: number): Cut[] {
   const used = new Set<string>();
   layout.forEach((p, ci) => placedGeometry(problem.fps[ci], p).pins.forEach((h) => used.add(`${h.x},${h.y}`)));
-  for (const l of links) used.add(`${l.x},${l.y1}`).add(`${l.x},${l.y2}`);
+  for (const l of links) used.add(`${l.x},${l.y1}`).add(`${linkX2(l)},${l.y2}`);
   const taken = new Set(cuts.map((c) => `${c.x},${c.y}`));
   return cuts.map((c) => {
     // Free holes a cut may occupy (hole mode) or boundaries it may sit on (between mode).
@@ -299,6 +340,8 @@ export function encode(problem: Problem, opts: AspOptions): AspEncoding {
     facts.push(`#const maxlink = ${maxLink}.`);
     const hint = opts.hint;
     const fixed = new Set(opts.fixed ?? []);
+    const w = opts.weights;
+    const sc = (x: number | undefined, d: number) => Math.max(0, Math.round((x ?? d) * FULL_WEIGHT_SCALE));
     if (hint) {
       // Domain heuristics: try the known solution first (needs --heuristic=Domain).
       hint.layout.forEach((p, ci) => {
@@ -314,14 +357,27 @@ export function encode(problem: Problem, opts: AspOptions): AspEncoding {
         facts.push(inside ? `#heuristic cut(${c.x},${c.y}). [5,true]` : `fixedcut(${c.x},${c.y}).`);
       }
       for (const l of hint.links) {
+        const x2 = linkX2(l);
+        const inside = inR(l.x, l.y1) && inR(x2, l.y2);
+        if (x2 !== l.x || l.y1 === l.y2) {
+          // Clingo only chooses vertical links; keep this one as it is (or drop it, inside the region).
+          const len = Math.hypot(x2 - l.x, l.y2 - l.y1);
+          const cost = sc((w?.link ?? 5) + (w?.linkLength ?? 1) * len + (w?.insulated ?? 0), 0);
+          facts.push(inside ? `optwire(${l.x},${l.y1},${x2},${l.y2},${cost}).` : `fixedwire(${l.x},${l.y1},${x2},${l.y2}).`);
+          if (inside) facts.push(`#heuristic wire(${l.x},${l.y1},${x2},${l.y2}). [5,true]`);
+          continue;
+        }
         const a = Math.min(l.y1, l.y2);
         const b = Math.max(l.y1, l.y2);
-        facts.push(inR(l.x, a) && inR(l.x, b) ? `#heuristic link(${l.x},${a},${b}). [5,true]` : `fixedlink(${l.x},${a},${b}).`);
+        facts.push(inside ? `#heuristic link(${l.x},${a},${b}). [5,true]` : `fixedlink(${l.x},${a},${b}).`);
       }
     }
-    const w = opts.weights;
-    const sc = (x: number | undefined, d: number) => Math.max(0, Math.round((x ?? d) * FULL_WEIGHT_SCALE));
-    extra = rulesFull(opts.cutMode, { cut: sc(w?.cut, 2), link: sc(w?.link, 5), len: sc(w?.linkLength, 1), area: sc(w?.area, 1) }, fixed.size === 0);
+    extra = rulesFull(
+      opts.cutMode,
+      { cut: sc(w?.cut, 2), link: sc(w?.link, 5), len: sc(w?.linkLength, 1), area: sc(w?.area, 1), insulated: sc(w?.insulated, 0) },
+      fixed.size === 0,
+      (opts.links ?? 'bare') !== 'bare',
+    );
   }
   const rules =
     opts.mode === 'paper'
@@ -355,6 +411,7 @@ export function decodeFull(
   atoms: string[],
   nComponents: number,
   cutMode: CutMode,
+  linkMode: LinkMode = 'bare',
 ): { layout: Layout; cuts: Cut[]; links: Link[] } | null {
   const layout = decode(enc, atoms, nComponents);
   if (!layout) return null;
@@ -367,7 +424,18 @@ export function decodeFull(
       continue;
     }
     m = /^link\((\d+),(\d+),(\d+)\)$/.exec(a);
-    if (m) links.push({ net: '', x: Number(m[1]), y1: Number(m[2]), y2: Number(m[3]) });
+    if (m) {
+      const l: Link = { net: '', x: Number(m[1]), y1: Number(m[2]), y2: Number(m[3]) };
+      if (linkMode !== 'bare') l.insulated = true;
+      links.push(l);
+      continue;
+    }
+    m = /^wire\((\d+),(\d+),(\d+),(\d+)\)$/.exec(a);
+    if (m) {
+      const l: Link = { net: '', x: Number(m[1]), y1: Number(m[2]), y2: Number(m[4]), insulated: true };
+      if (Number(m[3]) !== l.x) l.x2 = Number(m[3]);
+      links.push(l);
+    }
   }
   cuts.sort((p, q) => p.y - q.y || p.x - q.x);
   links.sort((p, q) => p.x - q.x || p.y1 - q.y1);

@@ -167,6 +167,30 @@ const SCALE = Number(process.env.SCALE || 1);
   await page.selectOption('label:has-text("Jumper wires") select', 'straight');
   await page.click('[aria-label="Board type"] button:has-text("Stripboard")');
 
+  // Stripboard with insulated links: straight, then any angle, then clingo on top of that.
+  const linkCase = async (mode) => {
+    await page.selectOption('[data-testid=link-mode]', mode);
+    const prev = await runIdNow();
+    const t0 = Date.now();
+    await page.click('button:has-text("Optimise")');
+    await waitDone(prev);
+    const status = await page.textContent('[data-testid=verify-status]');
+    const metrics = await page.$$eval('table.metrics tr', (rows) => rows.map((r) => r.textContent).join(' | '));
+    const sheet = await page.textContent('.sheet');
+    const wires = await page.locator('svg.board.side-component g.wire').count();
+    const bare = await page.locator('svg.board.side-component g.link').count();
+    console.log(`stripboard ${mode} links: ${status} in ${((Date.now() - t0) / 1000).toFixed(1)}s — ${metrics} — ${wires} insulated, ${bare} bare drawn`);
+    if (!status.includes('Verified') || bare > 0 || wires === 0 || !/insulated/.test(sheet)) failures++;
+    await page.screenshot({ path: path.join(OUT, `stripboard-${mode}-links.png`), fullPage: true });
+  };
+  await linkCase('insulated');
+  await linkCase('angled');
+  await aspCase('astable', 'full', 10, '');
+  const vAngled = await page.textContent('[data-testid=verify-status]');
+  console.log(`   full/astable with angled links: board ${vAngled.trim()}`);
+  if (!vAngled.includes('Verified')) failures++;
+  await page.selectOption('[data-testid=link-mode]', 'bare');
+
   // Phone width: no horizontal page scroll.
   await page.setViewportSize({ width: 390, height: 844 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

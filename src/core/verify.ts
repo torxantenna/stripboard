@@ -1,7 +1,7 @@
 import { placedGeometry } from './footprints';
 import type { Problem } from './problem';
 import { holeName, UnionFind } from './route';
-import { DEFAULT_PERF, type Cut, type Layout, type Link, type PerfOptions, type RouteOptions, type RouteResult, type Wire } from './types';
+import { DEFAULT_PERF, linkX2, type Cut, type Layout, type Link, type LinkMode, type PerfOptions, type RouteOptions, type RouteResult, type Wire } from './types';
 
 export interface VerifyResult {
   ok: boolean;
@@ -14,7 +14,7 @@ export interface VerifyResult {
  * resulting electrical connectivity with the netlist. Mirrors the paper's post-hoc checks:
  * connectivity preserved, no shorts, no overlaps, everything on the board.
  */
-export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Link[]): VerifyResult {
+export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], linkMode: LinkMode = 'bare'): VerifyResult {
   const { holes: W, strips: H } = problem.board;
   const errors: string[] = [];
   const inBoard = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
@@ -41,12 +41,25 @@ export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Lin
     g.body.forEach((b) => claim(b.x, b.y, `${c.ref} body`));
   });
 
-  // Links occupy every hole along their path on the component side.
+  // A bare link occupies every hole along its path on the component side; an insulated one
+  // only its two end holes.
   links.forEach((l, i) => {
-    if (l.y1 === l.y2) errors.push(`link ${i + 1} has zero length`);
+    const x2 = linkX2(l);
+    const name = `link ${holeName(l.x, l.y1)}–${holeName(x2, l.y2)}`;
+    if (l.y1 === l.y2 && l.x === x2) errors.push(`link ${i + 1} has zero length`);
+    const vertical = l.x === x2;
+    const alongStrip = l.y1 === l.y2;
+    if (!l.insulated && !vertical) errors.push(`${name} is bare but not vertical`);
+    if (l.insulated && linkMode === 'bare') errors.push(`${name} is insulated, but only bare links are allowed`);
+    if (linkMode === 'insulated' && !vertical && !alongStrip) errors.push(`${name} is angled, but only straight links are allowed`);
+    if (l.insulated) {
+      claim(l.x, l.y1, name);
+      claim(x2, l.y2, name);
+      return;
+    }
     const ya = Math.min(l.y1, l.y2);
     const yb = Math.max(l.y1, l.y2);
-    for (let y = ya; y <= yb; y++) claim(l.x, y, `link ${holeName(l.x, l.y1)}–${holeName(l.x, l.y2)}`);
+    for (let y = ya; y <= yb; y++) claim(l.x, y, name);
   });
 
   // Copper connectivity.
@@ -74,7 +87,8 @@ export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Lin
     }
   }
   for (const l of links) {
-    if (inBoard(l.x, l.y1) && inBoard(l.x, l.y2)) uf.union(l.y1 * W + l.x, l.y2 * W + l.x);
+    const x2 = linkX2(l);
+    if (inBoard(l.x, l.y1) && inBoard(x2, l.y2)) uf.union(l.y1 * W + l.x, l.y2 * W + x2);
   }
 
   // Pins / links soldered to a drilled-out hole lose their copper.
@@ -82,8 +96,11 @@ export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Lin
     if (cutHoles.has(p.h)) errors.push(`cut drilled through pin ${p.label}`);
   }
   for (const l of links) {
-    for (const y of [l.y1, l.y2]) {
-      if (cutHoles.has(y * W + l.x)) errors.push(`cut drilled through link end ${holeName(l.x, y)}`);
+    for (const [x, y] of [
+      [l.x, l.y1],
+      [linkX2(l), l.y2],
+    ]) {
+      if (cutHoles.has(y * W + x)) errors.push(`cut drilled through link end ${holeName(x, y)}`);
     }
   }
 
@@ -236,5 +253,5 @@ export function verifyPerfboard(problem: Problem, layout: Layout, traces: Wire[]
 /** Verify a routed layout on whichever board type `opts` names. */
 export function verifyRoute(problem: Problem, layout: Layout, r: RouteResult, opts: RouteOptions): VerifyResult {
   if (opts.board === 'perfboard') return verifyPerfboard(problem, layout, r.traces ?? [], r.jumpers ?? [], opts.perf ?? DEFAULT_PERF);
-  return verify(problem, layout, r.cuts, r.links);
+  return verify(problem, layout, r.cuts, r.links, opts.links);
 }

@@ -3,7 +3,7 @@ import { placedGeometry } from '../core/footprints';
 import type { Problem } from '../core/problem';
 import { Rng } from '../core/rng';
 import { routeFromSolution } from '../core/solution';
-import type { CostWeights, Cut, CutMode, Layout, Link, Metrics, RouteResult } from '../core/types';
+import { linkX2, shiftLink, type CostWeights, type Cut, type CutMode, type Layout, type Link, type LinkMode, type Metrics, type RouteResult } from '../core/types';
 import { verify } from '../core/verify';
 import { decode, decodeFull, encode, paperModelObstacles, type AspEncoding, type AspOptions } from './encode';
 
@@ -94,7 +94,7 @@ export async function solveAsp(
   const n = problem.netlist.components.length;
   const decodeAny = (atoms: string[]): Found | null => {
     if (opts.mode === 'full') {
-      const d = decodeFull(enc, atoms, n, opts.cutMode);
+      const d = decodeFull(enc, atoms, n, opts.cutMode, opts.links);
       return d ? { ...d, costs: [] } : null;
     }
     const layout = decode(enc, atoms, n);
@@ -189,15 +189,24 @@ export interface FullSolution {
   ok: boolean;
 }
 
-export function scoreSolution(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], weights: CostWeights): FullSolution {
-  const route = routeFromSolution(problem, layout, cuts, links);
+export function scoreSolution(
+  problem: Problem,
+  layout: Layout,
+  cuts: Cut[],
+  links: Link[],
+  weights: CostWeights,
+  linkMode: LinkMode = 'bare',
+): FullSolution {
+  const route = routeFromSolution(problem, layout, cuts, links, linkMode);
   const metrics = computeMetrics(problem, layout, route);
-  const ok = verify(problem, layout, cuts, route.links).ok;
+  const ok = verify(problem, layout, cuts, route.links, linkMode).ok;
   return { layout, cuts, links: route.links, route, metrics, cost: costOf(metrics, weights), ok };
 }
 
 export interface PolishOptions {
   cutMode: CutMode;
+  /** Kind of wire links; defaults to `bare`. */
+  links?: LinkMode;
   weights: CostWeights;
   /** Total time budget in seconds. */
   timeLimit: number;
@@ -233,7 +242,7 @@ export function anchorSolution<T extends { layout: Layout; cuts: Cut[]; links: L
     }
   });
   for (const l of sol.links) {
-    x0 = Math.min(x0, l.x);
+    x0 = Math.min(x0, l.x, linkX2(l));
     y0 = Math.min(y0, l.y1, l.y2);
   }
   if (!Number.isFinite(x0) || (x0 === 0 && y0 === 0)) return sol;
@@ -242,7 +251,7 @@ export function anchorSolution<T extends { layout: Layout; cuts: Cut[]; links: L
     layout: sol.layout.map((p) => ({ ...p, x: p.x - x0, y: p.y - y0 })),
     // A hole cut left of everything (x < x0) would be useless anyway; drop it.
     cuts: sol.cuts.filter((c) => c.x - x0 >= 0).map((c) => ({ ...c, x: c.x - x0, y: c.y - y0 })),
-    links: sol.links.map((l) => ({ ...l, x: l.x - x0, y1: l.y1 - y0, y2: l.y2 - y0 })),
+    links: sol.links.map((l) => shiftLink(l, -x0, -y0)),
   };
 }
 
@@ -281,7 +290,7 @@ export async function polishWithClingo(
   const rng = new Rng(opts.seed ?? 1);
   // Work with the solution anchored at hole (0,0) so it fits a compact board.
   start = anchorSolution(problem, start);
-  let best = scoreSolution(problem, start.layout, start.cuts, start.links, opts.weights);
+  let best = scoreSolution(problem, start.layout, start.cuts, start.links, opts.weights, opts.links);
   let k = Math.max(2, Math.min(8, opts.windowSize ?? 3));
   const windowTime = opts.windowTime ?? 3;
   let windows = 0;
@@ -311,6 +320,7 @@ export async function polishWithClingo(
       mode: 'full',
       board: problem.board,
       cutMode: opts.cutMode,
+      links: opts.links,
       weights: opts.weights,
       maxLink: opts.maxLink,
       hint: { layout: best.layout, cuts: best.cuts, links: best.links },
@@ -320,7 +330,7 @@ export async function polishWithClingo(
     });
     windows++;
     if (r.layout && r.cuts && r.links) {
-      const cand = scoreSolution(problem, r.layout, r.cuts, r.links, opts.weights);
+      const cand = scoreSolution(problem, r.layout, r.cuts, r.links, opts.weights, opts.links);
       if (cand.ok && cand.cost < best.cost - 1e-9) {
         best = cand;
         improvements++;

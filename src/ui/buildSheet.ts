@@ -1,7 +1,7 @@
 import { placedGeometry } from '../core/footprints';
 import type { Problem } from '../core/problem';
 import { holeName, stripName } from '../core/route';
-import type { BoardType, Layout, RouteResult, Wire } from '../core/types';
+import { linkX2, type BoardType, type Layout, type RouteResult, type Wire } from '../core/types';
 
 export interface BuildSheet {
   kind: BoardType;
@@ -33,8 +33,12 @@ export function buildSheet(
         : `Cut strip ${stripName(c.y)} between holes ${c.x + 1} and ${c.x + 2}`,
     );
   const links = [...route.links]
-    .sort((a, b) => a.x - b.x || a.y1 - b.y1)
-    .map((l) => `Link ${holeName(l.x, l.y1)} – ${holeName(l.x, l.y2)}  (${Math.abs(l.y2 - l.y1)} strips, ${l.net})`);
+    .sort((a, b) => a.x - b.x || a.y1 - b.y1 || linkX2(a) - linkX2(b))
+    .map((l) => {
+      const x2 = linkX2(l);
+      const size = x2 === l.x ? `${l.y2 - l.y1} strips` : l.y1 === l.y2 ? `${Math.abs(x2 - l.x)} holes along the strip` : `${fmtLen(Math.hypot(x2 - l.x, l.y2 - l.y1))} holes`;
+      return `Link ${holeName(l.x, l.y1)} – ${holeName(x2, l.y2)}  (${l.insulated ? 'insulated, ' : ''}${size}, ${l.net})`;
+    });
   const parts = problem.netlist.components.map((c, i) => {
     const g = placedGeometry(problem.fps[i], layout[i]);
     return {

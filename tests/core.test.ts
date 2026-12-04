@@ -219,6 +219,117 @@ describe('router + verifier', () => {
   });
 });
 
+describe('wire link modes', () => {
+  const BARE: RouteOptions = { cutMode: 'hole', links: 'bare' };
+  const INSULATED: RouteOptions = { cutMode: 'hole', links: 'insulated' };
+  const ANGLED: RouteOptions = { cutMode: 'hole', links: 'angled' };
+
+  // Net B lies on strips 0 and 4; the only free column, 5, has R3's pin on strip 2.
+  const blocked = () => {
+    const n = parseOk('board 5x6\nR1 axial(3) 1=X 2=B\nR2 axial(3) 1=Y 2=B\nR3 axial(3) 1=C 2=D\n');
+    const layout: Layout = [
+      { x: 1, y: 0, rot: 0, span: 3 },
+      { x: 1, y: 4, rot: 0, span: 3 },
+      { x: 2, y: 2, rot: 0, span: 3 },
+    ];
+    return { p: makeProblem(n), layout };
+  };
+
+  it('an insulated link passes over a pin that blocks a bare one', () => {
+    const { p, layout } = blocked();
+    expect(route(p, layout, BARE).unrouted).toHaveLength(1);
+    const r = route(p, layout, INSULATED);
+    expect(r.unrouted).toEqual([]);
+    expect(r.links).toEqual([{ net: 'B', x: 5, y1: 0, y2: 4, insulated: true }]);
+    expect(verify(p, layout, r.cuts, r.links, 'insulated').errors).toEqual([]);
+  });
+
+  it('joins two runs of one net on one strip with an insulated link along it', () => {
+    // Strip A: A at 0, B at 3, C at 6, B at 9. Only an insulated link can join the two B runs.
+    const n = parseOk('board 2x12\nR1 axial(3) 1=A 2=B\nR2 axial(3) 1=C 2=B\n');
+    const p = makeProblem(n);
+    const layout: Layout = [
+      { x: 0, y: 0, rot: 0, span: 3 },
+      { x: 6, y: 0, rot: 0, span: 3 },
+    ];
+    expect(route(p, layout, BARE).unrouted).toHaveLength(1);
+    for (const opts of [INSULATED, ANGLED]) {
+      const r = route(p, layout, opts);
+      expect(r.unrouted).toEqual([]);
+      expect(r.violations).toEqual([]);
+      expect(r.links).toEqual([{ net: 'B', x: 4, y1: 0, x2: 10, y2: 0, insulated: true }]);
+      expect(verify(p, layout, r.cuts, r.links, opts.links).errors).toEqual([]);
+    }
+  });
+
+  it('routes an angled link where no column is free on both strips', () => {
+    // B's free holes: strip A column 5 only, strip E columns 0..1 only.
+    const n = parseOk('board 5x6\nR1 axial(3) 1=X 2=B\nR2 axial(3) 1=B 2=Y\n');
+    const p = makeProblem(n);
+    const layout: Layout = [
+      { x: 1, y: 0, rot: 0, span: 3 },
+      { x: 2, y: 4, rot: 0, span: 3 },
+    ];
+    expect(route(p, layout, INSULATED).unrouted).toHaveLength(1);
+    const r = route(p, layout, ANGLED);
+    expect(r.unrouted).toEqual([]);
+    expect(r.links).toEqual([{ net: 'B', x: 5, y1: 0, x2: 1, y2: 4, insulated: true }]);
+    expect(verify(p, layout, r.cuts, r.links, 'angled').errors).toEqual([]);
+    const m = evaluate(p, layout, ANGLED, DEFAULT_WEIGHTS).metrics;
+    expect(m.insulated).toBe(1);
+    expect(m.linkLength).toBeCloseTo(Math.hypot(4, 4));
+  });
+
+  it('verifier enforces the physical rules of each link kind', () => {
+    const { p, layout } = blocked();
+    const { cuts } = route(p, layout, INSULATED);
+    const bare = { net: 'B', x: 5, y1: 0, y2: 4 };
+    expect(verify(p, layout, cuts, [bare]).errors.join()).toMatch(/overlaps R3 pin 2/);
+    expect(verify(p, layout, cuts, [{ ...bare, insulated: true }]).errors.join()).toMatch(/only bare links are allowed/);
+    expect(verify(p, layout, cuts, [{ ...bare, insulated: true }], 'insulated').errors).toEqual([]);
+    // Bare links stay allowed (and are checked as bare) when insulated wire is allowed too.
+    expect(verify(p, layout, cuts, [bare], 'insulated').errors.join()).toMatch(/overlaps R3 pin 2/);
+    const angled = { net: 'B', x: 5, y1: 0, x2: 0, y2: 4 };
+    expect(verify(p, layout, cuts, [angled], 'angled').errors.join()).toMatch(/bare but not vertical/);
+    expect(verify(p, layout, cuts, [{ ...angled, insulated: true }], 'insulated').errors.join()).toMatch(/only straight links/);
+  });
+
+  it('property: every layout the router calls clean passes the verifier, in every link mode', () => {
+    for (const links of ['insulated', 'angled'] as const) {
+      let clean = 0;
+      for (const ex of EXAMPLES.filter((e) => !e.large)) {
+        const p = makeProblem(parseOk(ex.source));
+        const rng = new Rng(42);
+        for (let i = 0; i < 150; i++) {
+          const layout = randomLayout(p, rng);
+          for (const cutMode of ['hole', 'between'] as const) {
+            const r = route(p, layout, { cutMode, links });
+            const v = verify(p, layout, r.cuts, r.links, links);
+            const routerClean = r.violations.length === 0 && r.unrouted.length === 0;
+            if (routerClean) {
+              clean++;
+              expect(v.errors).toEqual([]);
+            }
+            if (!routerClean && r.violations.length === 0) expect(v.ok).toBe(false);
+          }
+        }
+      }
+      expect(clean).toBeGreaterThan(0);
+    }
+  });
+
+  for (const links of ['insulated', 'angled'] as const) {
+    it(`anneals the 555 flasher to a clean, verified layout with ${links} links`, () => {
+      const p = makeProblem(parseOk(EXAMPLES.find((e) => e.id === '555')!.source));
+      const opts: RouteOptions = { cutMode: 'hole', links };
+      const best = new Annealer(p, { iterations: 25000, restarts: 2, seed: 7, weights: DEFAULT_WEIGHTS, route: opts }).run();
+      expect(isClean(best.metrics)).toBe(true);
+      expect(verify(p, best.layout, best.route.cuts, best.route.links, links).errors).toEqual([]);
+      expect(best.route.links.every((l) => l.insulated)).toBe(true);
+    });
+  }
+});
+
 describe('simulated annealing', () => {
   for (const ex of EXAMPLES) {
     it(`finds a clean, verified layout for "${ex.name}"`, () => {

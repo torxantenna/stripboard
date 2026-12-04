@@ -3,7 +3,7 @@ import { centreCuts, compactBoard, encode, type AspMode } from '../asp/encode';
 import { abortAsp, polishWithClingo, scoreSolution, solveAsp, type AspResult } from '../asp/solve';
 import { evaluate, isClean } from '../core/cost';
 import { makeProblem, type Problem } from '../core/problem';
-import type { CostWeights, Cut, CutMode, Layout, Link, Metrics } from '../core/types';
+import type { CostWeights, Cut, CutMode, Layout, Link, LinkMode, Metrics } from '../core/types';
 import { verify } from '../core/verify';
 import { downloadText } from './download';
 
@@ -20,6 +20,7 @@ interface Props {
   problem: Problem;
   currentMetrics: Metrics | null;
   cutMode: CutMode;
+  linkMode: LinkMode;
   weights: CostWeights;
   sa: Snapshot | null;
   /** The layout on screen, with its cuts and links, and whether it verifies. */
@@ -49,7 +50,7 @@ const OUTCOME_TEXT: Record<AspResult['outcome'], string> = {
 };
 
 /** Exact placement with clingo (Answer Set Programming), for comparison with the paper and the annealer. */
-export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, current, disabled, onShow }: Props) {
+export function AspPanel({ problem, currentMetrics, cutMode, linkMode, weights, sa, current, disabled, onShow }: Props) {
   const [mode, setMode] = useState<AspMode>('full');
   const [boardMode, setBoardMode] = useState<'compact' | 'full'>('compact');
   const [timeLimit, setTimeLimit] = useState(20);
@@ -65,8 +66,8 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
     boardMode === 'compact' && currentMetrics ? compactBoard(currentMetrics, problem.board, 2) : problem.board;
 
   const snapOf = (layout: Layout, seconds: number): Snapshot => {
-    const ev = evaluate(problem, layout, { cutMode }, weights);
-    const v = verify(problem, layout, ev.route.cuts, ev.route.links);
+    const ev = evaluate(problem, layout, { cutMode, links: linkMode }, weights);
+    const v = verify(problem, layout, ev.route.cuts, ev.route.links, linkMode);
     return { layout, metrics: ev.metrics, clean: isClean(ev.metrics) && v.ok, seconds };
   };
 
@@ -87,18 +88,18 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
     try {
       const b = board();
       const p = makeProblem(problem.netlist, b);
-      const startCost = scoreSolution(problem, current.layout, current.cuts, current.links, weights).cost;
+      const startCost = scoreSolution(problem, current.layout, current.cuts, current.links, weights, linkMode).cost;
       const r = await polishWithClingo(
         p,
         { layout: current.layout, cuts: current.cuts, links: current.links },
-        { cutMode, weights, timeLimit },
+        { cutMode, links: linkMode, weights, timeLimit },
         (pr) => {
           setFullLive({ windows: pr.windows, improvements: pr.improvements, cost: pr.best.cost, seconds: pr.seconds });
           onShow(pr.best.layout, { cuts: tidy(pr.best.layout, pr.best.cuts, pr.best.links), links: pr.best.links });
         },
         () => stopRef.current,
       );
-      const best = scoreSolution(problem, r.best.layout, tidy(r.best.layout, r.best.cuts, r.best.links), r.best.links, weights);
+      const best = scoreSolution(problem, r.best.layout, tidy(r.best.layout, r.best.cuts, r.best.links), r.best.links, weights, linkMode);
       onShow(best.layout, { cuts: best.cuts, links: best.links }, true);
       setFull({
         windows: r.windows,
@@ -147,6 +148,7 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
       mode,
       board: b,
       cutMode,
+      links: linkMode,
       weights,
       linkWeight: Math.round(weights.link + weights.linkLength),
       hint: mode === 'full' && current ? current : undefined,
@@ -212,6 +214,8 @@ export function AspPanel({ problem, currentMetrics, cutMode, weights, sa, curren
         <p className="hint small">
           Clingo chooses parts, cuts and links together, so every answer is buildable. It re-solves a few parts at a time
           (with the cuts and links around them) exactly, keeping each improvement.
+          {linkMode !== 'bare' &&
+            ' Clingo only adds vertical links; links along a strip or at an angle are kept as they are, or dropped when no longer needed.'}
         </p>
       )}
       {running && mode === 'full' && (

@@ -180,4 +180,28 @@ describe('full ASP model (placement + cuts + links)', () => {
     expect(r.best.ok).toBe(true);
     expect(r.best.cost).toBeLessThanOrEqual(best.cost + 1e-9);
   }, 60000);
+
+  for (const links of ['insulated', 'angled'] as const) {
+    it(`window search keeps ${links} links buildable`, async () => {
+      const { polishWithClingo } = await import('../src/asp/solve');
+      const p = ex('555');
+      const route = { cutMode: 'hole' as const, links };
+      const best = new Annealer(p, { iterations: 20000, restarts: 1, seed: 1, weights: DEFAULT_WEIGHTS, route }).run();
+      expect(best.route.links.every((l) => l.insulated)).toBe(true);
+      const board = { strips: best.metrics.height + 1, holes: best.metrics.width + 1 };
+      const seen: boolean[] = [];
+      const r = await polishWithClingo(
+        makeProblem(p.netlist, board),
+        { layout: best.layout, cuts: best.route.cuts, links: best.route.links },
+        { cutMode: 'hole', links, weights: DEFAULT_WEIGHTS, timeLimit: 6, seed: 2 },
+        (pr) => seen.push(pr.best.ok),
+      );
+      expect(r.windows).toBeGreaterThan(0);
+      expect(seen.every(Boolean)).toBe(true);
+      expect(r.best.ok).toBe(true);
+      expect(r.best.cost).toBeLessThanOrEqual(best.cost + 1e-9);
+      expect(r.best.links.every((l) => l.insulated)).toBe(true);
+      expect(verify(p, r.best.layout, r.best.cuts, r.best.links, links).errors).toEqual([]);
+    }, 60000);
+  }
 });

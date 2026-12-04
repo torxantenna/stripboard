@@ -1,7 +1,7 @@
 import { placedGeometry } from './footprints';
 import type { Problem } from './problem';
 import { UnionFind } from './route';
-import type { Cut, Hole, Layout, Link, RouteResult, Segment, Unrouted, Violation } from './types';
+import { linkX2, type Cut, type Hole, type Layout, type Link, type LinkMode, type RouteResult, type Segment, type Unrouted, type Violation } from './types';
 import { verify } from './verify';
 
 /**
@@ -10,7 +10,7 @@ import { verify } from './verify';
  * Copper segments, link nets and problems are all derived by simulating the copper, and any
  * problem the independent verifier finds is reported as a violation.
  */
-export function routeFromSolution(problem: Problem, layout: Layout, cuts: Cut[], links: Link[]): RouteResult {
+export function routeFromSolution(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], linkMode: LinkMode = 'bare'): RouteResult {
   const { holes: W, strips: H } = problem.board;
   const blocked = new Set<number>();
   const cutHole = new Set<number>();
@@ -24,7 +24,7 @@ export function routeFromSolution(problem: Problem, layout: Layout, cuts: Cut[],
   const uf = new UnionFind(W * H);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W - 1; x++) if (!blocked.has(y * W + x)) uf.union(y * W + x, y * W + x + 1);
-  for (const l of links) uf.union(l.y1 * W + l.x, l.y2 * W + l.x);
+  for (const l of links) uf.union(l.y1 * W + l.x, l.y2 * W + linkX2(l));
 
   // Net of each electrical piece, from the pins on it.
   const rootNet = new Map<number, string>();
@@ -72,7 +72,7 @@ export function routeFromSolution(problem: Problem, layout: Layout, cuts: Cut[],
     for (let i = 1; i < reps.length; i++) unrouted.push({ net, from: reps[0], to: reps[i] });
   }
 
-  const violations: Violation[] = verify(problem, layout, cuts, namedLinks)
+  const violations: Violation[] = verify(problem, layout, cuts, namedLinks, linkMode)
     .errors.filter((e) => !e.startsWith('open:'))
     .map((message) => ({
       type: /short/.test(message) ? 'short' : /off the board|past the strip/.test(message) ? 'bounds' : 'overlap',
