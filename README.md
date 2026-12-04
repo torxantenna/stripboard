@@ -98,7 +98,26 @@ The router picks each crossing link's ends to keep it short and close to its net
 
 When links may cross, the board draws them above the parts, with a sheath and a slight bow, so overlapping and crossing wires stay readable.
 
-Results for the two crossing options are recorded in the `stripboard-crossing` and `stripboard-angled` baseline suites.
+Results from the baseline: mean cost over seeds 1–3, 60k iterations × 3 restarts. The last two columns show the change from the default, then the mean area in holes.
+
+| Circuit | Clear (default): cost · area | Straight, crossing | Any angle |
+|---|---|---|---|
+| LED + resistor | 16 · 14 | 0% · 14 | 0% · 14 |
+| 555 flasher | 178 · 109 | −9% · 87 | −13% · 82 |
+| Transistor astable | 151 · 106 | −12% · 90 | −12% · 90 |
+| TL072 filter | 273 · 173 | −2% · 162 | −1% · 155 |
+| LM386 amplifier | 209 · 131 | −6% · 119 | +4% · 125 |
+| Guitar pedal | 293 · 209 | −4% · 198 | −6% · 194 |
+| 555 + 4017 chaser | 611 · 383 | −12% · 298 | **−20% · 250** |
+| Discrete headphone amp | 621 · 442 | −6% · 413 | −8% · 347 |
+| 8-LED VU meter | 1947 · 1409 | −7% · 1238 | **−21% · 950** |
+| **Mean change** | | **−6.5%** | **−8.6%** |
+
+Findings:
+- **The gain is board area, not fewer links.** A net spread over k strips still needs k − 1 links. What changes is that parts no longer have to leave a clear column for each link, so they pack tighter.
+- **Any-angle links help most on large, crowded boards:** about −20% on the chaser and the VU meter, which also answers some of the poor packing of large circuits noted under [Baseline](#baseline-catching-regressions-in-layout-quality). On small circuits they are no better than straight crossing links.
+- **Single circuits are noisy.** Three seeds vary by about ±10–15%, so only the overall means and the larger changes are reliable.
+- **Any-angle routing costs time.** An iteration takes about 2–6× as long as with straight links, because the router tries every pair of free end holes. Straight crossing links cost no extra time.
 
 ## Perfboard
 

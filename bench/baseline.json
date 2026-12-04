@@ -199,6 +199,312 @@
     {"seed":3,"cost":5083.5,"area":1485,"width":45,"height":33,"cuts":0,"links":19,"linkLength":93,"traceLength":821,"unrouted":0,"shorts":0,"overlaps":6,"outOfBounds":0,"clean":false,"ms":345349,"usPerIter":5755.8}
    ]
   },
+  "stripboard-angled/555": {
+   "suite": "stripboard-angled",
+   "example": "555",
+   "name": "555 LED flasher",
+   "sourceHash": "576a47f7",
+   "parts": 8,
+   "nets": 7,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":154.85,"sdCost":0.2,"bestCost":154.7,"worstCost":155.079,"meanArea":81.7,"meanCuts":5.7,"meanLinks":6.7,"meanLinkLength":28.5,"meanTraceLength":0,"usPerIter":48.3},
+   "runs": [
+    {"seed":1,"cost":155.079,"area":80,"width":10,"height":8,"cuts":6,"links":7,"linkLength":28.079,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8792,"usPerIter":48.8},
+    {"seed":2,"cost":154.7,"area":81,"width":9,"height":9,"cuts":5,"links":7,"linkLength":28.7,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8219,"usPerIter":45.7},
+    {"seed":3,"cost":154.761,"area":84,"width":12,"height":7,"cuts":6,"links":6,"linkLength":28.761,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":9065,"usPerIter":50.4}
+   ]
+  },
+  "stripboard-angled/astable": {
+   "suite": "stripboard-angled",
+   "example": "astable",
+   "name": "Transistor astable",
+   "sourceHash": "d245bc75",
+   "parts": 11,
+   "nets": 8,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":133.08,"sdCost":13.07,"bestCost":118,"worstCost":141.114,"meanArea":90,"meanCuts":3.3,"meanLinks":4.3,"meanLinkLength":14.7,"meanTraceLength":0,"usPerIter":57.1},
+   "runs": [
+    {"seed":1,"cost":140.121,"area":80,"width":8,"height":10,"cuts":4,"links":6,"linkLength":22.121,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":10131,"usPerIter":56.3},
+    {"seed":2,"cost":118,"area":90,"width":10,"height":9,"cuts":3,"links":3,"linkLength":7,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":10721,"usPerIter":59.6},
+    {"seed":3,"cost":141.114,"area":100,"width":10,"height":10,"cuts":3,"links":4,"linkLength":15.114,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":9986,"usPerIter":55.5}
+   ]
+  },
+  "stripboard-angled/chaser": {
+   "suite": "stripboard-angled",
+   "example": "chaser",
+   "name": "555 + 4017 LED chaser",
+   "sourceHash": "954709ac",
+   "parts": 19,
+   "nets": 17,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":487.35,"sdCost":23.95,"bestCost":472.533,"worstCost":514.985,"meanArea":249.7,"meanCuts":21.3,"meanLinks":19.7,"meanLinkLength":96.7,"meanTraceLength":0,"usPerIter":154.6},
+   "runs": [
+    {"seed":1,"cost":472.533,"area":225,"width":15,"height":15,"cuts":23,"links":21,"linkLength":96.533,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":29442,"usPerIter":163.6},
+    {"seed":2,"cost":514.985,"area":272,"width":16,"height":17,"cuts":19,"links":19,"linkLength":109.985,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":27545,"usPerIter":153},
+    {"seed":3,"cost":474.534,"area":252,"width":18,"height":14,"cuts":22,"links":19,"linkLength":83.534,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":26494,"usPerIter":147.2}
+   ]
+  },
+  "stripboard-angled/headphone-amp": {
+   "suite": "stripboard-angled",
+   "example": "headphone-amp",
+   "name": "Discrete headphone amplifier",
+   "sourceHash": "ae8c1506",
+   "parts": 30,
+   "nets": 18,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":568.82,"sdCost":13.07,"bestCost":554.433,"worstCost":579.966,"meanArea":347.3,"meanCuts":21.7,"meanLinks":19,"meanLinkLength":83.2,"meanTraceLength":0,"usPerIter":434.8},
+   "runs": [
+    {"seed":1,"cost":554.433,"area":360,"width":20,"height":18,"cuts":17,"links":16,"linkLength":80.433,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":83645,"usPerIter":464.7},
+    {"seed":2,"cost":579.966,"area":322,"width":23,"height":14,"cuts":25,"links":21,"linkLength":102.966,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":78641,"usPerIter":436.9},
+    {"seed":3,"cost":572.054,"area":360,"width":24,"height":15,"cuts":23,"links":20,"linkLength":66.054,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":72513,"usPerIter":402.9}
+   ]
+  },
+  "stripboard-angled/led": {
+   "suite": "stripboard-angled",
+   "example": "led",
+   "name": "LED + resistor",
+   "sourceHash": "9a69af73",
+   "parts": 3,
+   "nets": 3,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":16,"sdCost":0,"bestCost":16,"worstCost":16,"meanArea":14,"meanCuts":1,"meanLinks":0,"meanLinkLength":0,"meanTraceLength":0,"usPerIter":12},
+   "runs": [
+    {"seed":1,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2212,"usPerIter":12.3},
+    {"seed":2,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2148,"usPerIter":11.9},
+    {"seed":3,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2109,"usPerIter":11.7}
+   ]
+  },
+  "stripboard-angled/lm386": {
+   "suite": "stripboard-angled",
+   "example": "lm386",
+   "name": "LM386 amplifier",
+   "sourceHash": "5e018c71",
+   "parts": 12,
+   "nets": 10,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":217.86,"sdCost":13.67,"bestCost":204.505,"worstCost":231.82,"meanArea":125,"meanCuts":8,"meanLinks":9,"meanLinkLength":31.9,"meanTraceLength":0,"usPerIter":77.6},
+   "runs": [
+    {"seed":1,"cost":231.82,"area":135,"width":15,"height":9,"cuts":10,"links":9,"linkLength":31.82,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":12157,"usPerIter":67.5},
+    {"seed":2,"cost":204.505,"area":120,"width":10,"height":12,"cuts":7,"links":9,"linkLength":25.505,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":15980,"usPerIter":88.8},
+    {"seed":3,"cost":217.243,"area":120,"width":10,"height":12,"cuts":7,"links":9,"linkLength":38.243,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13785,"usPerIter":76.6}
+   ]
+  },
+  "stripboard-angled/pedal": {
+   "suite": "stripboard-angled",
+   "example": "pedal",
+   "name": "Guitar boost pedal (arXiv:2512.04910)",
+   "sourceHash": "ba9e5c9f",
+   "parts": 18,
+   "nets": 12,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":276.69,"sdCost":5.46,"bestCost":270.57,"worstCost":281.083,"meanArea":193.7,"meanCuts":8.3,"meanLinks":8,"meanLinkLength":26.4,"meanTraceLength":0,"usPerIter":122.5},
+   "runs": [
+    {"seed":1,"cost":270.57,"area":180,"width":15,"height":12,"cuts":9,"links":9,"linkLength":27.57,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":20870,"usPerIter":115.9},
+    {"seed":2,"cost":278.414,"area":192,"width":16,"height":12,"cuts":8,"links":8,"linkLength":30.414,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":23852,"usPerIter":132.5},
+    {"seed":3,"cost":281.083,"area":209,"width":19,"height":11,"cuts":8,"links":7,"linkLength":21.083,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":21448,"usPerIter":119.2}
+   ]
+  },
+  "stripboard-angled/sallen-key": {
+   "suite": "stripboard-angled",
+   "example": "sallen-key",
+   "name": "TL072 low-pass filter",
+   "sourceHash": "c0dd5356",
+   "parts": 14,
+   "nets": 10,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":270.28,"sdCost":9.94,"bestCost":261.19,"worstCost":280.89,"meanArea":155,"meanCuts":9.7,"meanLinks":11.3,"meanLinkLength":39.3,"meanTraceLength":0,"usPerIter":92.3},
+   "runs": [
+    {"seed":1,"cost":261.19,"area":144,"width":12,"height":12,"cuts":9,"links":11,"linkLength":44.19,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":15926,"usPerIter":88.5},
+    {"seed":2,"cost":268.77,"area":165,"width":15,"height":11,"cuts":9,"links":10,"linkLength":35.77,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":17656,"usPerIter":98.1},
+    {"seed":3,"cost":280.89,"area":156,"width":13,"height":12,"cuts":11,"links":13,"linkLength":37.89,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":16246,"usPerIter":90.3}
+   ]
+  },
+  "stripboard-angled/vu-meter": {
+   "suite": "stripboard-angled",
+   "example": "vu-meter",
+   "name": "8-LED VU meter",
+   "sourceHash": "f74392c6",
+   "parts": 44,
+   "nets": 34,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"angled"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":1531.62,"sdCost":71.91,"bestCost":1453.255,"worstCost":1594.577,"meanArea":950,"meanCuts":53.7,"meanLinks":45.7,"meanLinkLength":246,"meanTraceLength":0,"usPerIter":878.8},
+   "runs": [
+    {"seed":1,"cost":1547.023,"area":957,"width":33,"height":29,"cuts":50,"links":45,"linkLength":265.023,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":148293,"usPerIter":823.9},
+    {"seed":2,"cost":1594.577,"area":1056,"width":48,"height":22,"cuts":55,"links":43,"linkLength":213.577,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":157140,"usPerIter":873},
+    {"seed":3,"cost":1453.255,"area":837,"width":31,"height":27,"cuts":56,"links":49,"linkLength":259.255,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":169113,"usPerIter":939.5}
+   ]
+  },
+  "stripboard-crossing/555": {
+   "suite": "stripboard-crossing",
+   "example": "555",
+   "name": "555 LED flasher",
+   "sourceHash": "576a47f7",
+   "parts": 8,
+   "nets": 7,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":162.67,"sdCost":6.35,"bestCost":159,"worstCost":170,"meanArea":87,"meanCuts":5,"meanLinks":7.3,"meanLinkLength":29,"meanTraceLength":0,"usPerIter":22.1},
+   "runs": [
+    {"seed":1,"cost":159,"area":81,"width":9,"height":9,"cuts":5,"links":7,"linkLength":33,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":3967,"usPerIter":22},
+    {"seed":2,"cost":170,"area":90,"width":9,"height":10,"cuts":5,"links":8,"linkLength":30,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":3885,"usPerIter":21.6},
+    {"seed":3,"cost":159,"area":90,"width":10,"height":9,"cuts":5,"links":7,"linkLength":24,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":4103,"usPerIter":22.8}
+   ]
+  },
+  "stripboard-crossing/astable": {
+   "suite": "stripboard-crossing",
+   "example": "astable",
+   "name": "Transistor astable",
+   "sourceHash": "d245bc75",
+   "parts": 11,
+   "nets": 8,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":132,"sdCost":8.66,"bestCost":127,"worstCost":142,"meanArea":89.7,"meanCuts":4,"meanLinks":4.3,"meanLinkLength":12.7,"meanTraceLength":0,"usPerIter":22.1},
+   "runs": [
+    {"seed":1,"cost":142,"area":88,"width":11,"height":8,"cuts":6,"links":6,"linkLength":12,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":4249,"usPerIter":23.6},
+    {"seed":2,"cost":127,"area":90,"width":9,"height":10,"cuts":2,"links":4,"linkLength":13,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":4087,"usPerIter":22.7},
+    {"seed":3,"cost":127,"area":91,"width":13,"height":7,"cuts":4,"links":3,"linkLength":13,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":3609,"usPerIter":20}
+   ]
+  },
+  "stripboard-crossing/chaser": {
+   "suite": "stripboard-crossing",
+   "example": "chaser",
+   "name": "555 + 4017 LED chaser",
+   "sourceHash": "954709ac",
+   "parts": 19,
+   "nets": 17,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":537.67,"sdCost":38.8,"bestCost":493,"worstCost":563,"meanArea":298,"meanCuts":19.3,"meanLinks":20.7,"meanLinkLength":97.7,"meanTraceLength":0,"usPerIter":86.3},
+   "runs": [
+    {"seed":1,"cost":557,"area":280,"width":14,"height":20,"cuts":20,"links":23,"linkLength":122,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":14796,"usPerIter":82.2},
+    {"seed":2,"cost":493,"area":272,"width":16,"height":17,"cuts":19,"links":19,"linkLength":88,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":16832,"usPerIter":93.5},
+    {"seed":3,"cost":563,"area":342,"width":19,"height":18,"cuts":19,"links":20,"linkLength":83,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":14993,"usPerIter":83.3}
+   ]
+  },
+  "stripboard-crossing/headphone-amp": {
+   "suite": "stripboard-crossing",
+   "example": "headphone-amp",
+   "name": "Discrete headphone amplifier",
+   "sourceHash": "ae8c1506",
+   "parts": 30,
+   "nets": 18,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":584.67,"sdCost":25.54,"bestCost":560,"worstCost":611,"meanArea":413.3,"meanCuts":16,"meanLinks":16.7,"meanLinkLength":56,"meanTraceLength":0,"usPerIter":105.1},
+   "runs": [
+    {"seed":1,"cost":560,"area":399,"width":21,"height":19,"cuts":15,"links":16,"linkLength":51,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":18143,"usPerIter":100.8},
+    {"seed":2,"cost":611,"area":450,"width":30,"height":15,"cuts":19,"links":16,"linkLength":43,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":20258,"usPerIter":112.5},
+    {"seed":3,"cost":583,"area":391,"width":17,"height":23,"cuts":14,"links":18,"linkLength":74,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":18347,"usPerIter":101.9}
+   ]
+  },
+  "stripboard-crossing/led": {
+   "suite": "stripboard-crossing",
+   "example": "led",
+   "name": "LED + resistor",
+   "sourceHash": "9a69af73",
+   "parts": 3,
+   "nets": 3,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":16,"sdCost":0,"bestCost":16,"worstCost":16,"meanArea":14,"meanCuts":1,"meanLinks":0,"meanLinkLength":0,"meanTraceLength":0,"usPerIter":9.7},
+   "runs": [
+    {"seed":1,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":1740,"usPerIter":9.7},
+    {"seed":2,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":1715,"usPerIter":9.5},
+    {"seed":3,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":1806,"usPerIter":10}
+   ]
+  },
+  "stripboard-crossing/lm386": {
+   "suite": "stripboard-crossing",
+   "example": "lm386",
+   "name": "LM386 amplifier",
+   "sourceHash": "5e018c71",
+   "parts": 12,
+   "nets": 10,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":197,"sdCost":3.46,"bestCost":193,"worstCost":199,"meanArea":119,"meanCuts":7.3,"meanLinks":8.3,"meanLinkLength":21.7,"meanTraceLength":0,"usPerIter":27.1},
+   "runs": [
+    {"seed":1,"cost":199,"area":126,"width":9,"height":14,"cuts":6,"links":8,"linkLength":21,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":4782,"usPerIter":26.6},
+    {"seed":2,"cost":199,"area":121,"width":11,"height":11,"cuts":7,"links":8,"linkLength":24,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":4756,"usPerIter":26.4},
+    {"seed":3,"cost":193,"area":110,"width":11,"height":10,"cuts":9,"links":9,"linkLength":20,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5116,"usPerIter":28.4}
+   ]
+  },
+  "stripboard-crossing/pedal": {
+   "suite": "stripboard-crossing",
+   "example": "pedal",
+   "name": "Guitar boost pedal (arXiv:2512.04910)",
+   "sourceHash": "ba9e5c9f",
+   "parts": 18,
+   "nets": 12,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":280.33,"sdCost":20.26,"bestCost":264,"worstCost":303,"meanArea":198,"meanCuts":9,"meanLinks":8.3,"meanLinkLength":22.7,"meanTraceLength":0,"usPerIter":36.6},
+   "runs": [
+    {"seed":1,"cost":274,"area":204,"width":17,"height":12,"cuts":8,"links":7,"linkLength":19,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6661,"usPerIter":37},
+    {"seed":2,"cost":264,"area":182,"width":14,"height":13,"cuts":8,"links":8,"linkLength":26,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6300,"usPerIter":35},
+    {"seed":3,"cost":303,"area":208,"width":16,"height":13,"cuts":11,"links":10,"linkLength":23,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6799,"usPerIter":37.8}
+   ]
+  },
+  "stripboard-crossing/sallen-key": {
+   "suite": "stripboard-crossing",
+   "example": "sallen-key",
+   "name": "TL072 low-pass filter",
+   "sourceHash": "c0dd5356",
+   "parts": 14,
+   "nets": 10,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":267.67,"sdCost":18.18,"bestCost":253,"worstCost":288,"meanArea":162,"meanCuts":10,"meanLinks":10.3,"meanLinkLength":34,"meanTraceLength":0,"usPerIter":32.5},
+   "runs": [
+    {"seed":1,"cost":288,"area":180,"width":18,"height":10,"cuts":11,"links":11,"linkLength":31,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5845,"usPerIter":32.5},
+    {"seed":2,"cost":262,"area":156,"width":13,"height":12,"cuts":9,"links":10,"linkLength":38,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5570,"usPerIter":30.9},
+    {"seed":3,"cost":253,"area":150,"width":15,"height":10,"cuts":10,"links":10,"linkLength":33,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6153,"usPerIter":34.2}
+   ]
+  },
+  "stripboard-crossing/vu-meter": {
+   "suite": "stripboard-crossing",
+   "example": "vu-meter",
+   "name": "8-LED VU meter",
+   "sourceHash": "f74392c6",
+   "parts": 44,
+   "nets": 34,
+   "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3],"route":{"cutMode":"hole","links":"crossing"}},
+   "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
+   "recorded": {"commit":"e8f5d62+dirty","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":3,"clean":3,"meanCost":1809.33,"sdCost":69.24,"bestCost":1737,"worstCost":1875,"meanArea":1238.3,"meanCuts":43.3,"meanLinks":43.7,"meanLinkLength":266,"meanTraceLength":0,"usPerIter":150.1},
+   "runs": [
+    {"seed":1,"cost":1737,"area":1088,"width":34,"height":32,"cuts":51,"links":49,"linkLength":302,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":27524,"usPerIter":152.9},
+    {"seed":2,"cost":1875,"area":1295,"width":35,"height":37,"cuts":43,"links":45,"linkLength":269,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":25823,"usPerIter":143.5},
+    {"seed":3,"cost":1816,"area":1332,"width":36,"height":37,"cuts":36,"links":37,"linkLength":227,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":27708,"usPerIter":153.9}
+   ]
+  },
   "stripboard/555": {
    "suite": "stripboard",
    "example": "555",
