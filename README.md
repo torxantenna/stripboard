@@ -20,6 +20,9 @@ This app adds what that model is missing:
 - **Real footprints with rotation.** Supported: axial parts with a variable lead span, radial cans, DIP, SIP/headers, TO-92/TO-220, pots and wire pads.
 - **Cut derivation.** On each strip, every change of net between neighbouring pins needs one cut in a hole that is free (or between two holes if you choose that cut mode).
 - **Link routing.** If a net ends up on several strips, its pieces are joined with straight vertical links. The router uses Kruskal over strip pairs, keeps link wires clear of pins, bodies and other links, and leaves a cuttable hole in each gap.
+- **Bus strips.** Pieces that no straight link can join are relayed through a free stretch of another strip: one link from each piece down (or up) to that stretch, which is cut off from anything else on its strip. This also joins two pieces of a net on the *same* strip with another net between them.
+  - Buses are tried only after every net's straight links, so they use whatever room is left.
+  - Each option is priced like the layout's cost: the board area it adds plus its link length. A bus inside the area already in use wins whenever there is one.
 - **An independent verifier.** It simulates the copper as union-find over holes, splitting strips at cuts and joining them through links. It then checks connectivity against the netlist: no open nets, no shorts, no overlaps, and nothing off the board.
 - **Simulated annealing.** The search moves, rotates, re-spans and swaps parts, and also snaps a pin onto a strip its net already uses. The cost is a weighted sum of penalties (unrouted connections, shorts, overlaps) plus board area, cuts, links and link length. The paper's TD metric is reported alongside the other results, and you can weight it if you want.
 
@@ -59,7 +62,7 @@ The **Full** model (the panel's default) treats the whole layout as one ASP prob
   - no hole may be reached by two nets
 
   So any answer clingo returns is a complete, buildable layout. Answers are still passed through `verify()`.
-- **Bus strips come free.** Nets can route through otherwise empty strips; the annealer's router can't do this.
+- **Bus strips come free.** Nets can route through otherwise empty strips, in any number and combination. The annealer's router only uses a bus to join two pieces it can't link directly.
 - **The objective is the annealer's weighted cost**, scaled to integers.
 - **Symmetry breaking:**
   - Each cut must sit directly right of a used hole. Every layout has one equivalent in this form.

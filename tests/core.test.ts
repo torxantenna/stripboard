@@ -167,6 +167,69 @@ describe('router + verifier', () => {
     expect(v.errors).toEqual([]);
   });
 
+  it('joins a net split by another net on its own strip through a bus on a free strip', () => {
+    // Strip A: A . . B . . A — no straight link can join the two A runs.
+    const p = makeProblem(parseOk('board 3x9\nA1 pad 1=A\nB1 pad 1=B\nA2 pad 1=A\n'));
+    const layout: Layout = [
+      { x: 1, y: 0, rot: 0, span: 1 },
+      { x: 4, y: 0, rot: 0, span: 1 },
+      { x: 7, y: 0, rot: 0, span: 1 },
+    ];
+    for (const cutMode of ['hole', 'between'] as const) {
+      const r = route(p, layout, { cutMode });
+      expect(r.unrouted).toEqual([]);
+      expect(r.violations).toEqual([]);
+      // Two links down to strip B, the nearest free strip, joined by its copper.
+      expect(r.links).toHaveLength(2);
+      for (const l of r.links) expect(l).toMatchObject({ net: 'A', y1: 0, y2: 1 });
+      const bus = r.segments.filter((s) => s.bus);
+      expect(bus).toHaveLength(1);
+      expect(bus[0]).toMatchObject({ net: 'A', y: 1 });
+      // Cuts on either side of B; the bus strip holds nothing else.
+      expect(r.cuts.map((c) => c.y)).toEqual([0, 0]);
+      expect(verify(p, layout, r.cuts, r.links).errors).toEqual([]);
+    }
+    // In hole mode the links sit one hole in from B, leaving a hole to cut on each side.
+    expect(route(p, layout, HOLE).links.map((l) => l.x).sort()).toEqual([2, 6]);
+  });
+
+  it('cuts a bus off from other nets on its strip', () => {
+    const p = makeProblem(parseOk('board 3x11\nA1 pad 1=A\nB1 pad 1=B\nA2 pad 1=A\nC1 pad 1=C\nD1 pad 1=D\n'));
+    const layout: Layout = [
+      { x: 1, y: 0, rot: 0, span: 1 },
+      { x: 5, y: 0, rot: 0, span: 1 },
+      { x: 9, y: 0, rot: 0, span: 1 },
+      { x: 0, y: 1, rot: 0, span: 1 },
+      { x: 10, y: 1, rot: 0, span: 1 },
+    ];
+    const r = route(p, layout, HOLE);
+    expect(r.unrouted).toEqual([]);
+    expect(r.violations).toEqual([]);
+    const bus = r.segments.find((s) => s.bus)!;
+    expect(bus).toMatchObject({ net: 'A', y: 1 });
+    // C and D keep their own copper: the bus is cut off on both sides.
+    expect(r.cuts.filter((c) => c.y === 1)).toHaveLength(2);
+    expect(bus.lo).toBeGreaterThan(0);
+    expect(bus.hi).toBeLessThan(10);
+    expect(verify(p, layout, r.cuts, r.links).errors).toEqual([]);
+  });
+
+  it('reports a split net as unrouted when no strip has room for a bus', () => {
+    // The only other strip is taken end to end by a header on net C.
+    const header = Array.from({ length: 9 }, (_, i) => `${i + 1}=C`).join(' ');
+    const p = makeProblem(parseOk(`board 2x9\nA1 pad 1=A\nB1 pad 1=B\nA2 pad 1=A\nJ1 header9 ${header}\n`));
+    const layout: Layout = [
+      { x: 1, y: 0, rot: 0, span: 1 },
+      { x: 4, y: 0, rot: 0, span: 1 },
+      { x: 7, y: 0, rot: 0, span: 1 },
+      { x: 0, y: 1, rot: 0, span: 1 },
+    ];
+    const r = route(p, layout, HOLE);
+    expect(r.unrouted).toHaveLength(1);
+    expect(r.links).toEqual([]);
+    expect(verify(p, layout, r.cuts, r.links).ok).toBe(false);
+  });
+
   it('detects overlaps and off-board parts', () => {
     const n = parseOk('board 6x6\nR1 axial(3) 1=A 2=B\nR2 axial(3) 1=A 2=B\n');
     const p = makeProblem(n);
@@ -196,6 +259,7 @@ describe('router + verifier', () => {
 
   it('property: every layout the router calls clean passes the verifier', () => {
     let clean = 0;
+    let buses = 0;
     for (const ex of EXAMPLES) {
       const n = parseOk(ex.source);
       const p = makeProblem(n);
@@ -208,6 +272,7 @@ describe('router + verifier', () => {
           const routerClean = r.violations.length === 0 && r.unrouted.length === 0;
           if (routerClean) {
             clean++;
+            buses += r.segments.filter((s) => s.bus).length;
             expect(v.errors).toEqual([]);
           }
           // Verifier must flag anything the router flags as a short/overlap/unrouted.
@@ -216,6 +281,8 @@ describe('router + verifier', () => {
       }
     }
     expect(clean).toBeGreaterThan(0);
+    // Random layouts are spread out, so some nets need a bus: make sure those get checked too.
+    expect(buses).toBeGreaterThan(0);
   });
 });
 
@@ -258,8 +325,13 @@ describe('fitToLayout', () => {
     const p = makeProblem(n);
     const best = new Annealer(p, { iterations: 20000, restarts: 1, seed: 7, weights: DEFAULT_WEIGHTS, route: HOLE }).run();
     expect(isClean(best.metrics)).toBe(true);
-    // Push the layout away from the corner, as a live annealing snapshot can be.
-    const moved = best.layout.map((q) => ({ ...q, x: q.x + 3, y: q.y + 2 }));
+    // Push the layout away from the corner, as a live annealing snapshot can be (but keep it on the board).
+    const dx = Math.min(3, p.board.holes - 1 - best.metrics.bbox.x1);
+    const dy = Math.min(2, p.board.strips - 1 - best.metrics.bbox.y1);
+    expect(dx).toBeGreaterThan(0);
+    expect(dy).toBeGreaterThan(0);
+    const moved = best.layout.map((q) => ({ ...q, x: q.x + dx, y: q.y + dy }));
+    expect(isClean(evaluate(p, moved, HOLE, DEFAULT_WEIGHTS).metrics)).toBe(true);
     const f = fitToLayout(n, p.board, moved, HOLE, DEFAULT_WEIGHTS);
     expect(f).not.toBeNull();
     const fp = makeProblem(n, f!.board);

@@ -138,6 +138,8 @@ export interface Segment {
   /** Final copper extent after cuts (inclusive). */
   lo: number;
   hi: number;
+  /** Otherwise unused copper relaying the net between two links (pinMin/pinMax are the link ends). */
+  bus?: boolean;
 }
 
 export interface RouteResult {
