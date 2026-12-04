@@ -98,6 +98,28 @@ The router picks each insulated link's ends to keep it short and close to its ne
 
 On the board, insulated links are drawn with a sheath and a slight bow, so overlapping and crossing wires stay readable. The build sheet marks them *insulated*.
 
+Results from the baseline: mean cost over seeds 1–3, 60k iterations × 3 restarts. The insulated columns show the change from bare links, then the mean area in holes.
+
+| Circuit | Bare: cost · area | Insulated, straight | Insulated, any angle |
+|---|---|---|---|
+| LED + resistor | 16 · 14 | 0% · 14 | 0% · 14 |
+| 555 flasher | 178 · 109 | −15% · 80 | −16% · 84 |
+| Transistor astable | 151 · 106 | −8% · 88 | −14% · 87 |
+| TL072 filter | 273 · 173 | −1% · 163 | −6% · 151 |
+| LM386 amplifier | 209 · 131 | +6% · 138 | +2% · 119 |
+| Guitar pedal | 293 · 209 | −4% · 190 | −7% · 185 |
+| 555 + 4017 chaser | 611 · 383 | −14% · 298 | **−27% · 232** |
+| Discrete headphone amp | 621 · 442 | −8% · 398 | −16% · 373 |
+| 8-LED VU meter | 1947 · 1409 | −10% · 1169 | **−22% · 938** |
+| **Mean change** | | **−6%** | **−12%** |
+
+Findings:
+- **The gain is board area, not fewer links.** A net spread over k strips still needs k − 1 links. What changes is that parts no longer have to leave a clear column for each link, so they pack tighter.
+- **Any-angle links help most on large, crowded boards:** about −25% on the chaser and the VU meter, which also answers some of the poor packing of large circuits noted under [Baseline](#baseline-catching-regressions-in-layout-quality).
+- **The LM386 does not improve.** Its seeds vary by about ±15%, so neither change is significant.
+- **Any-angle routing costs time.** An iteration takes about 2–4× as long as with straight links, because the router tries every pair of free end holes. Straight insulated links cost no extra time.
+- **The scores leave out the insulated-link weight.** They use the baseline's fixed score weights, which predate it, so they don't charge for the extra work of insulated wire. The annealer itself does pay it.
+
 ## Perfboard
 
 Choose **Perfboard** under Settings. Every hole is then an isolated pad: nothing is connected until you wire it, and there are no track cuts. You choose which kinds of wiring the optimiser may use:
