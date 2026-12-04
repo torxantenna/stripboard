@@ -6,7 +6,7 @@
  *   npm run baseline:update           run and record the results as the new baseline
  *
  * Options (after `--`):
- *   --only 555,lm386    only these examples        --suite stripboard,perfboard,stripboard-insulated,…
+ *   --only 555,lm386    only these examples        --suite stripboard,perfboard,stripboard-crossing,…
  *   --jobs N            parallel workers (default: CPU count)
  *   --tol 0.03          smallest relative change in mean cost that counts (default 3%)
  *   --file PATH         baseline file (default bench/baseline.json)

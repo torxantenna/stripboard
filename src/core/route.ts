@@ -9,7 +9,7 @@ export const NC = -1;
 /** Occupancy flags per hole. */
 export const F_PIN = 1;
 export const F_BODY = 2;
-const F_LINK = 4; // a bare link wire passes over / ends at this hole
+const F_LINK = 4; // a clear link lies over / ends at this hole
 const F_LINK_END = 8; // a link is soldered here
 
 interface Run {
@@ -140,18 +140,18 @@ export function route(problem: Problem, layout: Layout, opts: RouteOptions, weig
  *    shortest links first). A link's ends must be free holes in each run's copper, and each
  *    gap must keep a cuttable hole between the two sides. What else a link may do depends on
  *    `opts.links`:
- *    - `bare`: vertical, and its path must not cross pins, bodies or other links.
- *    - `insulated`: vertical, or along a strip to join two runs of one net that another net
- *      separates; it may pass over anything.
- *    - `angled`: between any two holes of the two runs, passing over anything.
+ *    - `clear`: vertical, and its path must not cross pins, bodies or other links.
+ *    - `crossing`: vertical, or along a strip to join two runs of one net that another net
+ *      separates; it may cross over anything.
+ *    - `angled`: between any two holes of the two runs, crossing over anything.
  * 4. Place one cut in each gap.
  */
 export function routeStripboard(problem: Problem, layout: Layout, opts: RouteOptions): RouteResult {
   const { holes: W, strips: H } = problem.board;
-  const linkMode = opts.links ?? 'bare';
-  const insulated = linkMode !== 'bare';
-  // Holes a link end may not use: a bare link also blocks the holes other bare links pass over.
-  const endBlocked = insulated ? F_PIN | F_BODY | F_LINK_END : F_PIN | F_BODY | F_LINK;
+  const linkMode = opts.links ?? 'clear';
+  const crossing = linkMode !== 'clear';
+  // Holes a link end may not use: a clear link also blocks the holes other clear links pass over.
+  const endBlocked = crossing ? F_PIN | F_BODY | F_LINK_END : F_PIN | F_BODY | F_LINK;
   // --- 1. occupancy -------------------------------------------------------
   const { flags, pinNet, violations } = occupancy(problem, layout);
 
@@ -229,7 +229,7 @@ export function routeStripboard(problem: Problem, layout: Layout, opts: RouteOpt
   };
 
   const pathClear = (x: number, ya: number, yb: number): boolean => {
-    if (insulated) return true;
+    if (crossing) return true;
     for (let y = ya + 1; y < yb; y++) {
       if (flags[y * W + x] & (F_PIN | F_BODY | F_LINK)) return false;
     }
@@ -240,11 +240,11 @@ export function routeStripboard(problem: Problem, layout: Layout, opts: RouteOpt
   const outside = (r: Run, x: number) => (x < r.pinMin ? r.pinMin - x : x > r.pinMax ? x - r.pinMax : 0);
 
   /**
-   * End columns for an insulated link from run a to run b (a above b, or left of it on the same
+   * End columns for a crossing link from run a to run b (a above b, or left of it on the same
    * strip): the shortest link, plus half a hole for every hole an end lies outside its run's
    * pins. Vertical links only unless `anyAngle`; a same-strip pair is always joined along it.
    */
-  const insulatedEnds = (a: Run, b: Run, anyAngle: boolean): [number, number] | null => {
+  const crossingEnds = (a: Run, b: Run, anyAngle: boolean): [number, number] | null => {
     const okA: number[] = [];
     const okB: number[] = [];
     for (let x = a.rangeLo; x <= a.rangeHi; x++) if (endpointOk(a, x)) okA.push(x);
@@ -287,8 +287,8 @@ export function routeStripboard(problem: Problem, layout: Layout, opts: RouteOpt
       for (let j = i + 1; j < k; j++) {
         const a = runs[rs[i]];
         const b = runs[rs[j]];
-        // Two runs on one strip are separated by another net: only an insulated link can join them.
-        if (a.y === b.y && !insulated) continue;
+        // Two runs on one strip are separated by another net: only a crossing link can join them.
+        if (a.y === b.y && !crossing) continue;
         const gapX = Math.max(0, Math.max(a.pinMin, b.pinMin) - Math.min(a.pinMax, b.pinMax));
         const dy = Math.abs(a.y - b.y);
         pairs.push({ i, j, d: linkMode === 'angled' ? Math.hypot(dy, gapX) : dy * 4 + gapX });
@@ -305,11 +305,11 @@ export function routeStripboard(problem: Problem, layout: Layout, opts: RouteOpt
       // Runs are numbered strip by strip, left to right, so a same-strip `a` is left of `b`.
       if (a.y > b.y) [a, b] = [b, a];
       if (linkMode === 'angled' || a.y === b.y) {
-        const ends = insulatedEnds(a, b, linkMode === 'angled');
+        const ends = crossingEnds(a, b, linkMode === 'angled');
         if (!ends) continue;
         claimEndpoint(a, ends[0]);
         claimEndpoint(b, ends[1]);
-        const link: Link = { net: problem.nets[net], x: ends[0], y1: a.y, y2: b.y, insulated: true };
+        const link: Link = { net: problem.nets[net], x: ends[0], y1: a.y, y2: b.y };
         if (ends[1] !== ends[0]) link.x2 = ends[1];
         links.push(link);
         uf.union(i, j);
@@ -333,12 +333,8 @@ export function routeStripboard(problem: Problem, layout: Layout, opts: RouteOpt
       if (bestX < 0) continue;
       claimEndpoint(a, bestX);
       claimEndpoint(b, bestX);
-      if (insulated) {
-        links.push({ net: problem.nets[net], x: bestX, y1: a.y, y2: b.y, insulated: true });
-      } else {
-        for (let y = a.y; y <= b.y; y++) flags[y * W + bestX] |= F_LINK;
-        links.push({ net: problem.nets[net], x: bestX, y1: a.y, y2: b.y });
-      }
+      if (!crossing) for (let y = a.y; y <= b.y; y++) flags[y * W + bestX] |= F_LINK;
+      links.push({ net: problem.nets[net], x: bestX, y1: a.y, y2: b.y });
       uf.union(i, j);
       joined++;
     }

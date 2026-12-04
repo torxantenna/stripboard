@@ -94,7 +94,7 @@ export async function solveAsp(
   const n = problem.netlist.components.length;
   const decodeAny = (atoms: string[]): Found | null => {
     if (opts.mode === 'full') {
-      const d = decodeFull(enc, atoms, n, opts.cutMode, opts.links);
+      const d = decodeFull(enc, atoms, n, opts.cutMode);
       return d ? { ...d, costs: [] } : null;
     }
     const layout = decode(enc, atoms, n);
@@ -195,7 +195,7 @@ export function scoreSolution(
   cuts: Cut[],
   links: Link[],
   weights: CostWeights,
-  linkMode: LinkMode = 'bare',
+  linkMode: LinkMode = 'clear',
 ): FullSolution {
   const route = routeFromSolution(problem, layout, cuts, links, linkMode);
   const metrics = computeMetrics(problem, layout, route);
@@ -205,7 +205,7 @@ export function scoreSolution(
 
 export interface PolishOptions {
   cutMode: CutMode;
-  /** Kind of wire links; defaults to `bare`. */
+  /** How wire links may run; defaults to `clear`. */
   links?: LinkMode;
   weights: CostWeights;
   /** Total time budget in seconds. */

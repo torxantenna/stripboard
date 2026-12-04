@@ -220,8 +220,8 @@ describe('router + verifier', () => {
 });
 
 describe('wire link modes', () => {
-  const BARE: RouteOptions = { cutMode: 'hole', links: 'bare' };
-  const INSULATED: RouteOptions = { cutMode: 'hole', links: 'insulated' };
+  const CLEAR: RouteOptions = { cutMode: 'hole', links: 'clear' };
+  const CROSSING: RouteOptions = { cutMode: 'hole', links: 'crossing' };
   const ANGLED: RouteOptions = { cutMode: 'hole', links: 'angled' };
 
   // Net B lies on strips 0 and 4; the only free column, 5, has R3's pin on strip 2.
@@ -235,29 +235,29 @@ describe('wire link modes', () => {
     return { p: makeProblem(n), layout };
   };
 
-  it('an insulated link passes over a pin that blocks a bare one', () => {
+  it('a crossing link passes over a pin that blocks a clear one', () => {
     const { p, layout } = blocked();
-    expect(route(p, layout, BARE).unrouted).toHaveLength(1);
-    const r = route(p, layout, INSULATED);
+    expect(route(p, layout, CLEAR).unrouted).toHaveLength(1);
+    const r = route(p, layout, CROSSING);
     expect(r.unrouted).toEqual([]);
-    expect(r.links).toEqual([{ net: 'B', x: 5, y1: 0, y2: 4, insulated: true }]);
-    expect(verify(p, layout, r.cuts, r.links, 'insulated').errors).toEqual([]);
+    expect(r.links).toEqual([{ net: 'B', x: 5, y1: 0, y2: 4 }]);
+    expect(verify(p, layout, r.cuts, r.links, 'crossing').errors).toEqual([]);
   });
 
-  it('joins two runs of one net on one strip with an insulated link along it', () => {
-    // Strip A: A at 0, B at 3, C at 6, B at 9. Only an insulated link can join the two B runs.
+  it('joins two runs of one net on one strip with a link along it', () => {
+    // Strip A: A at 0, B at 3, C at 6, B at 9. Only a link along the strip, over C, joins the B runs.
     const n = parseOk('board 2x12\nR1 axial(3) 1=A 2=B\nR2 axial(3) 1=C 2=B\n');
     const p = makeProblem(n);
     const layout: Layout = [
       { x: 0, y: 0, rot: 0, span: 3 },
       { x: 6, y: 0, rot: 0, span: 3 },
     ];
-    expect(route(p, layout, BARE).unrouted).toHaveLength(1);
-    for (const opts of [INSULATED, ANGLED]) {
+    expect(route(p, layout, CLEAR).unrouted).toHaveLength(1);
+    for (const opts of [CROSSING, ANGLED]) {
       const r = route(p, layout, opts);
       expect(r.unrouted).toEqual([]);
       expect(r.violations).toEqual([]);
-      expect(r.links).toEqual([{ net: 'B', x: 4, y1: 0, x2: 10, y2: 0, insulated: true }]);
+      expect(r.links).toEqual([{ net: 'B', x: 4, y1: 0, x2: 10, y2: 0 }]);
       expect(verify(p, layout, r.cuts, r.links, opts.links).errors).toEqual([]);
     }
   });
@@ -270,32 +270,31 @@ describe('wire link modes', () => {
       { x: 1, y: 0, rot: 0, span: 3 },
       { x: 2, y: 4, rot: 0, span: 3 },
     ];
-    expect(route(p, layout, INSULATED).unrouted).toHaveLength(1);
+    expect(route(p, layout, CROSSING).unrouted).toHaveLength(1);
     const r = route(p, layout, ANGLED);
     expect(r.unrouted).toEqual([]);
-    expect(r.links).toEqual([{ net: 'B', x: 5, y1: 0, x2: 1, y2: 4, insulated: true }]);
+    expect(r.links).toEqual([{ net: 'B', x: 5, y1: 0, x2: 1, y2: 4 }]);
     expect(verify(p, layout, r.cuts, r.links, 'angled').errors).toEqual([]);
     const m = evaluate(p, layout, ANGLED, DEFAULT_WEIGHTS).metrics;
-    expect(m.insulated).toBe(1);
     expect(m.linkLength).toBeCloseTo(Math.hypot(4, 4));
   });
 
-  it('verifier enforces the physical rules of each link kind', () => {
+  it('verifier enforces each link mode', () => {
     const { p, layout } = blocked();
-    const { cuts } = route(p, layout, INSULATED);
-    const bare = { net: 'B', x: 5, y1: 0, y2: 4 };
-    expect(verify(p, layout, cuts, [bare]).errors.join()).toMatch(/overlaps R3 pin 2/);
-    expect(verify(p, layout, cuts, [{ ...bare, insulated: true }]).errors.join()).toMatch(/only bare links are allowed/);
-    expect(verify(p, layout, cuts, [{ ...bare, insulated: true }], 'insulated').errors).toEqual([]);
-    // Bare links stay allowed (and are checked as bare) when insulated wire is allowed too.
-    expect(verify(p, layout, cuts, [bare], 'insulated').errors.join()).toMatch(/overlaps R3 pin 2/);
+    const { cuts } = route(p, layout, CROSSING);
+    const link = { net: 'B', x: 5, y1: 0, y2: 4 };
+    expect(verify(p, layout, cuts, [link]).errors.join()).toMatch(/overlaps R3 pin 2/);
+    expect(verify(p, layout, cuts, [link], 'crossing').errors).toEqual([]);
     const angled = { net: 'B', x: 5, y1: 0, x2: 0, y2: 4 };
-    expect(verify(p, layout, cuts, [angled], 'angled').errors.join()).toMatch(/bare but not vertical/);
-    expect(verify(p, layout, cuts, [{ ...angled, insulated: true }], 'insulated').errors.join()).toMatch(/only straight links/);
+    expect(verify(p, layout, cuts, [angled]).errors.join()).toMatch(/is not vertical/);
+    expect(verify(p, layout, cuts, [angled], 'crossing').errors.join()).toMatch(/only straight links/);
+    // Two crossing links may not share an end hole.
+    const twice = [link, { net: 'B', x: 5, y1: 0, y2: 2 }];
+    expect(verify(p, layout, cuts, twice, 'crossing').errors.join()).toMatch(/overlaps link/);
   });
 
   it('property: every layout the router calls clean passes the verifier, in every link mode', () => {
-    for (const links of ['insulated', 'angled'] as const) {
+    for (const links of ['crossing', 'angled'] as const) {
       let clean = 0;
       for (const ex of EXAMPLES.filter((e) => !e.large)) {
         const p = makeProblem(parseOk(ex.source));
@@ -318,14 +317,13 @@ describe('wire link modes', () => {
     }
   });
 
-  for (const links of ['insulated', 'angled'] as const) {
+  for (const links of ['crossing', 'angled'] as const) {
     it(`anneals the 555 flasher to a clean, verified layout with ${links} links`, () => {
       const p = makeProblem(parseOk(EXAMPLES.find((e) => e.id === '555')!.source));
       const opts: RouteOptions = { cutMode: 'hole', links };
       const best = new Annealer(p, { iterations: 25000, restarts: 2, seed: 7, weights: DEFAULT_WEIGHTS, route: opts }).run();
       expect(isClean(best.metrics)).toBe(true);
       expect(verify(p, best.layout, best.route.cuts, best.route.links, links).errors).toEqual([]);
-      expect(best.route.links.every((l) => l.insulated)).toBe(true);
     });
   }
 });

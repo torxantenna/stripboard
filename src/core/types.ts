@@ -61,8 +61,9 @@ export interface Cut {
 }
 
 /**
- * A wire link soldered between hole (x, y1) and hole (x2, y2), with y1 <= y2 (and x < x2 when
- * y1 === y2). `x2` is left out for a vertical link, which is the only kind a bare link can be.
+ * An insulated wire link soldered between hole (x, y1) and hole (x2, y2), with y1 <= y2 (and
+ * x < x2 when y1 === y2). `x2` is left out for a vertical link. What a link may cross is set
+ * by the layout's `LinkMode`.
  */
 export interface Link {
   net: string;
@@ -71,11 +72,6 @@ export interface Link {
   y2: number;
   /** Column of the (x2, y2) end; defaults to `x` (a vertical link). */
   x2?: number;
-  /**
-   * Insulated wire: it touches only its two end holes, so it may pass over pins, bodies and
-   * other links. A bare link (the default) blocks every hole along its path.
-   */
-  insulated?: boolean;
 }
 
 /** Column of a link's (x2, y2) end. */
@@ -91,14 +87,14 @@ export const shiftLink = (l: Link, dx: number, dy: number): Link => ({
 });
 
 /**
- * Stripboard wire links:
- * - `bare`: tinned wire, vertical (across the strips); it may not pass over pins, bodies or
- *   other links.
- * - `insulated`: insulated wire, vertical or along a strip; it may pass over anything, so only
- *   its end holes must be free.
- * - `angled`: insulated wire between any two holes.
+ * How stripboard wire links may run:
+ * - `clear`: vertical (across the strips), lying clear of pins, bodies and other links, so
+ *   every hole along a link is taken.
+ * - `crossing`: vertical, or along a strip; a link may cross over pins, bodies and other
+ *   links, so only its two end holes are taken.
+ * - `angled`: between any two holes, crossing over anything.
  */
-export type LinkMode = 'bare' | 'insulated' | 'angled';
+export type LinkMode = 'clear' | 'crossing' | 'angled';
 
 /**
  * A solder-side trace or a perfboard jumper wire, from hole (x1, y1) to hole (x2, y2).
@@ -139,7 +135,7 @@ export const DEFAULT_PERF: PerfOptions = { traces: true, jumpers: 'straight', ma
 
 export interface RouteOptions {
   cutMode: CutMode;
-  /** Stripboard wire links; defaults to `bare`. */
+  /** Stripboard wire links; defaults to `clear`. */
   links?: LinkMode;
   /** Defaults to `stripboard`. */
   board?: BoardType;
@@ -190,8 +186,6 @@ export interface Metrics {
   cuts: number;
   /** Wire links (stripboard) or jumpers (perfboard). */
   links: number;
-  /** Stripboard: how many of the links are insulated wire. */
-  insulated: number;
   linkLength: number;
   /** Perfboard: hole-to-hole steps of solder-side trace. */
   traceLength: number;
@@ -217,11 +211,6 @@ export interface CostWeights {
   cut: number;
   link: number;
   linkLength: number;
-  /**
-   * Stripboard: extra cost of an insulated link over a bare one (stripping and fitting it).
-   * Optional so saved settings and the baseline's fixed score weights predate it; read as 0.
-   */
-  insulated?: number;
   /** Perfboard: per hole-to-hole step of solder-side trace. */
   trace: number;
   paperTD: number;
@@ -236,7 +225,6 @@ export const DEFAULT_WEIGHTS: CostWeights = {
   cut: 2,
   link: 5,
   linkLength: 1,
-  insulated: 2,
   trace: 0.5,
   paperTD: 0,
 };

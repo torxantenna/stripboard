@@ -18,11 +18,9 @@ export function computeMetrics(problem: Problem, layout: Layout, r: RouteResult)
     if (g.pins.length >= 2) paperTD += Math.abs(g.pins[0].y - g.pins[1].y);
   });
   let linkLength = 0;
-  let insulated = 0;
   for (const l of r.links) {
     const lx2 = linkX2(l);
     linkLength += Math.hypot(lx2 - l.x, l.y2 - l.y1);
-    if (l.insulated) insulated++;
     x0 = Math.min(x0, l.x, lx2);
     x1 = Math.max(x1, l.x, lx2);
     y0 = Math.min(y0, l.y1, l.y2);
@@ -53,7 +51,6 @@ export function computeMetrics(problem: Problem, layout: Layout, r: RouteResult)
   return {
     cuts: r.cuts.length,
     links: r.links.length + jumpers.length,
-    insulated,
     linkLength,
     traceLength,
     unrouted: r.unrouted.length,
@@ -78,7 +75,6 @@ export function costOf(m: Metrics, w: CostWeights): number {
     w.cut * m.cuts +
     w.link * m.links +
     w.linkLength * m.linkLength +
-    (w.insulated ?? 0) * m.insulated +
     w.trace * m.traceLength +
     w.paperTD * m.paperTD
   );

@@ -77,7 +77,7 @@ const DEFAULT_SETTINGS: Settings = {
   restarts: 3,
   seed: 1,
   cutMode: 'hole',
-  links: 'bare',
+  links: 'clear',
   boardType: 'stripboard',
   perf: DEFAULT_PERF,
   boardMode: 'auto',
@@ -140,7 +140,6 @@ const WEIGHT_LABELS: Record<BoardType, [keyof CostWeights, string][]> = {
     ['cut', 'Track cut'],
     ['link', 'Wire link'],
     ['linkLength', 'Link length (per hole)'],
-    ['insulated', 'Insulated link (extra)'],
     ['paperTD', 'Paper TD (per strip)'],
     ['unrouted', 'Unrouted connection'],
     ['short', 'Short'],
@@ -766,16 +765,13 @@ export function App() {
                     setFixedRoute(null);
                   }}
                 >
-                  <option value="bare">Bare, vertical (clear of parts and other links)</option>
-                  <option value="insulated">Insulated, straight (may pass over anything)</option>
-                  <option value="angled">Insulated, any angle</option>
+                  <option value="clear">Vertical, clear of parts and other links</option>
+                  <option value="crossing">Straight, may cross parts and other links</option>
+                  <option value="angled">Any angle, may cross parts and other links</option>
                 </select>
               </label>
-              {settings.links !== 'bare' && (
-                <p className="hint small">
-                  Insulated links only need their two end holes free, so parts pack tighter. Each one costs the <em>Insulated link</em> weight on
-                  top of a bare link.
-                </p>
+              {settings.links !== 'clear' && (
+                <p className="hint small">Links that may cross over things only need their two end holes free, so parts pack tighter.</p>
               )}
             </>
           )}
@@ -934,9 +930,7 @@ export function App() {
                       <tr>
                         <td>Wire links</td>
                         <td>
-                          {m.links}
-                          {m.insulated > 0 && m.insulated < m.links ? `, ${m.insulated} insulated` : m.insulated > 0 ? ' insulated' : ''} (total{' '}
-                          {Number.isInteger(m.linkLength) ? m.linkLength : m.linkLength.toFixed(1)} holes)
+                          {m.links} (total {Number.isInteger(m.linkLength) ? m.linkLength : m.linkLength.toFixed(1)} holes)
                         </td>
                       </tr>
                     </>
@@ -1045,6 +1039,7 @@ export function App() {
         {problem && layout && evaluation ? (
           <BoardPair
             layers={layers}
+            linkMode={settings.links}
             problem={problem}
             layout={layout}
             route={evaluation.route}

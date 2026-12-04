@@ -37,7 +37,7 @@ export function buildSheet(
     .map((l) => {
       const x2 = linkX2(l);
       const size = x2 === l.x ? `${l.y2 - l.y1} strips` : l.y1 === l.y2 ? `${Math.abs(x2 - l.x)} holes along the strip` : `${fmtLen(Math.hypot(x2 - l.x, l.y2 - l.y1))} holes`;
-      return `Link ${holeName(l.x, l.y1)} – ${holeName(x2, l.y2)}  (${l.insulated ? 'insulated, ' : ''}${size}, ${l.net})`;
+      return `Link ${holeName(l.x, l.y1)} – ${holeName(x2, l.y2)}  (${size}, ${l.net})`;
     });
   const parts = problem.netlist.components.map((c, i) => {
     const g = placedGeometry(problem.fps[i], layout[i]);

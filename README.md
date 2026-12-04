@@ -19,7 +19,7 @@ This app adds what that model is missing:
 
 - **Real footprints with rotation.** Supported: axial parts with a variable lead span, radial cans, DIP, SIP/headers, TO-92/TO-220, pots and wire pads.
 - **Cut derivation.** On each strip, every change of net between neighbouring pins needs one cut in a hole that is free (or between two holes if you choose that cut mode).
-- **Link routing.** If a net ends up on several strips, its pieces are joined with wire links. The router uses Kruskal over strip pairs and leaves a cuttable hole in each gap. By default links are bare vertical wires kept clear of pins, bodies and other links; insulated links may pass over anything and may also run along a strip or at any angle (see [Wire links](#wire-links-bare-or-insulated)).
+- **Link routing.** If a net ends up on several strips, its pieces are joined with insulated wire links. The router uses Kruskal over strip pairs and leaves a cuttable hole in each gap. By default links are vertical and lie clear of pins, bodies and other links; you can let them cross over parts and each other, run along a strip, or run at any angle (see [Wire links](#wire-links-clear-or-crossing)).
 - **An independent verifier.** It simulates the copper as union-find over holes, splitting strips at cuts and joining them through links. It then checks connectivity against the netlist: no open nets, no shorts, no overlaps, and nothing off the board.
 - **Simulated annealing.** The search moves, rotates, re-spans and swaps parts, and also snaps a pin onto a strip its net already uses. The cost is a weighted sum of penalties (unrouted connections, shorts, overlaps) plus board area, cuts, links and link length. The paper's TD metric is reported alongside the other results, and you can weight it if you want.
 
@@ -53,7 +53,7 @@ Findings on the built-in examples:
 The **Full** model (the panel's default) treats the whole layout as one ASP problem. Clingo chooses where every part goes, every track cut and every wire link together.
 
 - **Copper and cuts:** neighbouring holes on a strip are connected unless clingo places a cut there.
-- **Links:** they are vertical and at most `maxlink` strips long. Bare links never pass over pins, bodies or other links. Insulated links may, so only their end holes must be free.
+- **Links:** they are vertical and at most `maxlink` strips long. By default they never pass over pins, bodies or other links. When links may cross, only their end holes must be free.
   - Clingo never adds links along a strip or at an angle. Those already on the layout are carried into each window: fixed outside it, and optional inside it, so clingo can drop one that is no longer needed (`wire/4`).
 - **Correctness by construction.** Each net has a root pin, and connectivity spreads from it through copper and links (`reach/3`). Two rules then hold:
   - every pin of a net must be reached
@@ -85,40 +85,20 @@ Results after annealing (60k iterations × 3 restarts), then 30 s of clingo wind
 | TL072 filter | 264 | 255 | −1 cut, −1 link |
 | LM386 amplifier | 219 | 204 | −2 cuts, −2 links |
 
-## Wire links: bare or insulated
+## Wire links: clear or crossing
 
-Settings → **Wire links** (stripboard) chooses what a link may be:
+Wire links are insulated wire on the component side. Settings → **Wire links** (stripboard) sets how they may run:
 
-- **Bare, vertical** (default): tinned wire across the strips. It can't pass over pins, bodies or other links, so the parts have to leave a clear column for every link.
-- **Insulated, straight:** vertical, or along a strip. An insulated wire may pass over anything, so only its two end holes must be free.
-  - A link along a strip joins two pieces of one net that another net separates on the same strip. A bare link can never do that, because the other net's pins are in the way.
-- **Insulated, any angle:** between any free hole of one piece of copper and any free hole of another.
+- **Vertical, clear of parts and other links** (default): every link lies flat across the strips, so the parts have to leave a clear column for each one. This gives the tidiest boards.
+- **Straight, may cross parts and other links:** vertical, or along a strip. A link only needs its two end holes free.
+  - A link along a strip joins two pieces of one net that another net separates on the same strip. A link that must stay clear can never do that, because the other net's pins are in the way.
+- **Any angle, may cross parts and other links:** between any free hole of one piece of copper and any free hole of another.
 
-The router picks each insulated link's ends to keep it short and close to its net's pins, so the cuts next to it keep their room. Bare links are still allowed, and checked as bare, when insulated ones are. The verifier enforces the chosen option: no insulated links in bare mode, no angled ones in straight mode. Insulated links cost an extra **Insulated link** weight (default 2) for stripping and fitting them, so the optimiser uses them only when they save more than that.
+The router picks each crossing link's ends to keep it short and close to its net's pins, so the cuts next to it keep their room. The verifier enforces the chosen option: in the default mode every hole a link passes over must be free, and only the any-angle option allows angled links.
 
-On the board, insulated links are drawn with a sheath and a slight bow, so overlapping and crossing wires stay readable. The build sheet marks them *insulated*.
+When links may cross, the board draws them above the parts, with a sheath and a slight bow, so overlapping and crossing wires stay readable.
 
-Results from the baseline: mean cost over seeds 1–3, 60k iterations × 3 restarts. The insulated columns show the change from bare links, then the mean area in holes.
-
-| Circuit | Bare: cost · area | Insulated, straight | Insulated, any angle |
-|---|---|---|---|
-| LED + resistor | 16 · 14 | 0% · 14 | 0% · 14 |
-| 555 flasher | 178 · 109 | −15% · 80 | −16% · 84 |
-| Transistor astable | 151 · 106 | −8% · 88 | −14% · 87 |
-| TL072 filter | 273 · 173 | −1% · 163 | −6% · 151 |
-| LM386 amplifier | 209 · 131 | +6% · 138 | +2% · 119 |
-| Guitar pedal | 293 · 209 | −4% · 190 | −7% · 185 |
-| 555 + 4017 chaser | 611 · 383 | −14% · 298 | **−27% · 232** |
-| Discrete headphone amp | 621 · 442 | −8% · 398 | −16% · 373 |
-| 8-LED VU meter | 1947 · 1409 | −10% · 1169 | **−22% · 938** |
-| **Mean change** | | **−6%** | **−12%** |
-
-Findings:
-- **The gain is board area, not fewer links.** A net spread over k strips still needs k − 1 links. What changes is that parts no longer have to leave a clear column for each link, so they pack tighter.
-- **Any-angle links help most on large, crowded boards:** about −25% on the chaser and the VU meter, which also answers some of the poor packing of large circuits noted under [Baseline](#baseline-catching-regressions-in-layout-quality).
-- **The LM386 does not improve.** Its seeds vary by about ±15%, so neither change is significant.
-- **Any-angle routing costs time.** An iteration takes about 2–4× as long as with straight links, because the router tries every pair of free end holes. Straight insulated links cost no extra time.
-- **The scores leave out the insulated-link weight.** They use the baseline's fixed score weights, which predate it, so they don't charge for the extra work of insulated wire. The annealer itself does pay it.
+Results for the two crossing options are recorded in the `stripboard-crossing` and `stripboard-angled` baseline suites.
 
 ## Perfboard
 
@@ -130,7 +110,7 @@ Choose **Perfboard** under Settings. Every hole is then an isolated pad: nothing
   - They may pass under a part's body, but not through another net's pin.
 - **Jumper wires**, one of:
   - **None.**
-  - **Straight** (default): bare wire on the component side, horizontal or vertical, ending in free holes next to the traces. Like stripboard links, they can't pass over pins, bodies or other jumpers.
+  - **Straight** (default): bare wire on the component side, horizontal or vertical, ending in free holes next to the traces. Like stripboard links in the default mode, they can't pass over pins, bodies or other jumpers.
   - **Any angle**: insulated wire between any two holes, ending on a pad or trace of its net. These may cross anything. With traces switched off, this is classic **point-to-point** wiring, pad to pad.
 - **Longest jumper** caps jumper length (in holes, straight-line for angled wires).
 
@@ -213,7 +193,7 @@ npx vite preview --port 4173 &
 npm run e2e
 ```
 
-- `npm test` runs the unit tests: parser, footprints, router, verifier, a router-vs-verifier property test, and annealing on every example, for stripboard and for perfboard (each wiring option; the examples marked `large` are left to the baseline on perfboard). Stripboard's insulated link modes get their own router, verifier, property, annealing and clingo window-search tests.
+- `npm test` runs the unit tests: parser, footprints, router, verifier, a router-vs-verifier property test, and annealing on every example, for stripboard and for perfboard (each wiring option; the examples marked `large` are left to the baseline on perfboard). Stripboard's crossing and any-angle link modes get their own router, verifier, property, annealing and clingo window-search tests.
 - `npm run build` typechecks and builds into `dist/`.
 - `npm run bench` reports layout quality and speed for each example.
 - `npm run e2e` drives the built app with Playwright (including the clingo solver and perfboard mode) and saves screenshots to `screenshots/`.
@@ -227,10 +207,10 @@ npm run e2e
 npm run baseline
 ```
 
-This anneals every example with fixed seeds and compares the results with the recorded baseline in `bench/baseline.json`. It runs the app's default settings in two suites, plus stripboard's insulated link options in two more:
+This anneals every example with fixed seeds and compares the results with the recorded baseline in `bench/baseline.json`. It runs the app's default settings in two suites, plus stripboard's other link options in two more:
 - **stripboard:** 60k iterations × 3 restarts, seeds 1–5
 - **perfboard:** 20k iterations × 3 restarts, seeds 1–3, traces + straight jumpers
-- **stripboard-insulated** and **stripboard-angled:** as stripboard, with insulated straight or any-angle links, seeds 1–3
+- **stripboard-crossing** and **stripboard-angled:** as stripboard, with straight or any-angle links that may cross parts, seeds 1–3
 
 Runs are spread over worker threads, one per CPU core; it needs Node 22.18 or later, which runs the TypeScript directly. For each case it reports:
 - how many seeds gave a clean layout that passes the verifier

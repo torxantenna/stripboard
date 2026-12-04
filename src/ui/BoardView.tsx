@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type PointerEvent as RPointerEvent, type Ref
 import { geometry, placedGeometry, radialRadius } from '../core/footprints';
 import type { Problem } from '../core/problem';
 import { stripName } from '../core/route';
-import { linkX2, type BoardType, type Hole, type Layout, type Link, type Placement, type RouteResult, type Wire } from '../core/types';
+import { linkX2, type BoardType, type Hole, type Layout, type LinkMode, type Placement, type RouteResult, type Wire } from '../core/types';
 import { netColorMap } from './netColors';
 import { partArt } from './partArt';
 
@@ -41,6 +41,8 @@ interface Props {
   /** Used area (inclusive hole bounds), outlined as the size to cut the board to. */
   used?: { x0: number; y0: number; x1: number; y1: number };
   layers?: Layers;
+  /** Stripboard: how wire links may run. Unless `clear`, links may cross parts and each other. */
+  linkMode?: LinkMode;
 }
 
 const S = 22; // px per hole
@@ -177,29 +179,29 @@ export function BoardView(props: Props) {
   ));
 
   /**
-   * A wire on the component side. Bare wire is drawn as a plain line; insulated wire with a
-   * sheath and a slight bow (more for angled wires), so crossings and overlaps read clearly.
+   * A wire on the component side: a plain line when it lies clear of everything, or (`sheathed`)
+   * with a sheath and a slight bow, more for angled wires, so crossings and overlaps read clearly.
    */
-  const drawWire = (key: string, w: Wire, insulated: boolean, title: string) => {
+  const drawWire = (key: string, w: Wire, sheathed: boolean, title: string) => {
     const x1 = cx(w.x1);
     const y1 = cy(w.y1);
     const x2 = cx(w.x2);
     const y2 = cy(w.y2);
     const straight = w.x1 === w.x2 || w.y1 === w.y2;
     const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-    const bow = !insulated ? 0 : straight ? Math.min(S * 0.35, len * 0.06) : Math.min(S * 0.8, len * 0.12);
+    const bow = !sheathed ? 0 : straight ? Math.min(S * 0.35, len * 0.06) : Math.min(S * 0.8, len * 0.12);
     const qx = (x1 + x2) / 2 + ((y2 - y1) / len) * bow;
     const qy = (y1 + y2) / 2 - ((x2 - x1) / len) * bow;
     const d = `M${x1} ${y1}Q${qx} ${qy} ${x2} ${y2}`;
     return (
       <g
         key={key}
-        className={`${insulated ? 'wire' : 'link'}${copper ? ' link-under' : ''}`}
+        className={`${sheathed ? 'wire' : 'link'}${copper ? ' link-under' : ''}`}
         opacity={netOpacity(w.net)}
         onPointerEnter={() => props.onHoverNet(w.net)}
         onPointerLeave={() => props.onHoverNet(null)}
       >
-        {insulated ? (
+        {sheathed ? (
           <>
             <path className="insulation" d={d} />
             <path className="core" d={d} stroke={netCol(w.net)} />
@@ -210,8 +212,8 @@ export function BoardView(props: Props) {
             <line className="core" x1={x1} y1={y1} x2={x2} y2={y2} stroke={netCol(w.net)} />
           </>
         )}
-        <circle cx={x1} cy={y1} r={S * 0.2} fill={insulated ? undefined : netCol(w.net)} />
-        <circle cx={x2} cy={y2} r={S * 0.2} fill={insulated ? undefined : netCol(w.net)} />
+        <circle cx={x1} cy={y1} r={S * 0.2} fill={sheathed ? undefined : netCol(w.net)} />
+        <circle cx={x2} cy={y2} r={S * 0.2} fill={sheathed ? undefined : netCol(w.net)} />
         <title>{title}</title>
       </g>
     );
@@ -250,11 +252,12 @@ export function BoardView(props: Props) {
     );
   });
 
-  // Stripboard links. Bare ones never pass over parts; insulated ones may, so they are drawn on top.
-  const linkWire = (l: Link): Wire => ({ net: l.net, x1: l.x, y1: l.y1, x2: linkX2(l), y2: l.y2 });
-  const linkTitle = (l: Link) => `Link ${wireName(linkWire(l))} (${l.insulated ? 'insulated, ' : ''}net ${l.net})`;
-  const links = route.links.flatMap((l, i) => (l.insulated ? [] : [drawWire(`l${i}`, linkWire(l), false, linkTitle(l))]));
-  const insulatedLinks = route.links.flatMap((l, i) => (l.insulated ? [drawWire(`l${i}`, linkWire(l), true, linkTitle(l))] : []));
+  // Stripboard links. Clear links never pass over parts; crossing ones may, so they are drawn on top.
+  const crossing = (props.linkMode ?? 'clear') !== 'clear';
+  const links = route.links.map((l, i) => {
+    const w: Wire = { net: l.net, x1: l.x, y1: l.y1, x2: linkX2(l), y2: l.y2 };
+    return drawWire(`l${i}`, w, crossing, `Link ${wireName(w)} (net ${l.net})`);
+  });
 
   const parts = problem.netlist.components.map((c, i) => {
     const fp = problem.fps[i];
@@ -416,7 +419,6 @@ export function BoardView(props: Props) {
         <>
           {layers.components && parts}
           {layers.links && links}
-          {layers.links && insulatedLinks}
           {layers.links && jumpers}
           {layers.cuts && cuts}
         </>
@@ -424,9 +426,9 @@ export function BoardView(props: Props) {
         <>
           {/* Cuts are in the copper, under everything mounted on top. */}
           {layers.cuts && cuts}
-          {layers.links && links}
+          {layers.links && !crossing && links}
           {layers.components && parts}
-          {layers.links && insulatedLinks}
+          {layers.links && crossing && links}
           {layers.links && jumpers}
         </>
       )}

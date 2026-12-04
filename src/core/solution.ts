@@ -10,7 +10,7 @@ import { verify } from './verify';
  * Copper segments, link nets and problems are all derived by simulating the copper, and any
  * problem the independent verifier finds is reported as a violation.
  */
-export function routeFromSolution(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], linkMode: LinkMode = 'bare'): RouteResult {
+export function routeFromSolution(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], linkMode: LinkMode = 'clear'): RouteResult {
   const { holes: W, strips: H } = problem.board;
   const blocked = new Set<number>();
   const cutHole = new Set<number>();

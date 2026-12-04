@@ -214,7 +214,7 @@ export function AspPanel({ problem, currentMetrics, cutMode, linkMode, weights, 
         <p className="hint small">
           Clingo chooses parts, cuts and links together, so every answer is buildable. It re-solves a few parts at a time
           (with the cuts and links around them) exactly, keeping each improvement.
-          {linkMode !== 'bare' &&
+          {linkMode !== 'clear' &&
             ' Clingo only adds vertical links; links along a strip or at an angle are kept as they are, or dropped when no longer needed.'}
         </p>
       )}

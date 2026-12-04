@@ -14,7 +14,7 @@ export interface VerifyResult {
  * resulting electrical connectivity with the netlist. Mirrors the paper's post-hoc checks:
  * connectivity preserved, no shorts, no overlaps, everything on the board.
  */
-export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], linkMode: LinkMode = 'bare'): VerifyResult {
+export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Link[], linkMode: LinkMode = 'clear'): VerifyResult {
   const { holes: W, strips: H } = problem.board;
   const errors: string[] = [];
   const inBoard = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
@@ -41,18 +41,17 @@ export function verify(problem: Problem, layout: Layout, cuts: Cut[], links: Lin
     g.body.forEach((b) => claim(b.x, b.y, `${c.ref} body`));
   });
 
-  // A bare link occupies every hole along its path on the component side; an insulated one
-  // only its two end holes.
+  // In `clear` mode a link lies flat and takes every hole along its path; otherwise it may
+  // cross over things, so it takes only its two end holes.
   links.forEach((l, i) => {
     const x2 = linkX2(l);
     const name = `link ${holeName(l.x, l.y1)}–${holeName(x2, l.y2)}`;
     if (l.y1 === l.y2 && l.x === x2) errors.push(`link ${i + 1} has zero length`);
     const vertical = l.x === x2;
     const alongStrip = l.y1 === l.y2;
-    if (!l.insulated && !vertical) errors.push(`${name} is bare but not vertical`);
-    if (l.insulated && linkMode === 'bare') errors.push(`${name} is insulated, but only bare links are allowed`);
-    if (linkMode === 'insulated' && !vertical && !alongStrip) errors.push(`${name} is angled, but only straight links are allowed`);
-    if (l.insulated) {
+    if (linkMode === 'clear' && !vertical) errors.push(`${name} is not vertical`);
+    if (linkMode === 'crossing' && !vertical && !alongStrip) errors.push(`${name} is angled, but only straight links are allowed`);
+    if (linkMode !== 'clear') {
       claim(l.x, l.y1, name);
       claim(x2, l.y2, name);
       return;
