@@ -208,14 +208,14 @@
    "nets": 7,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"53f286b","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":180.6,"sdCost":11.22,"bestCost":167,"worstCost":194,"meanArea":111.4,"meanCuts":5.2,"meanLinks":7.2,"meanLinkLength":22.8,"meanTraceLength":0,"usPerIter":30.7},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":190.4,"sdCost":13.13,"bestCost":176,"worstCost":205,"meanArea":121,"meanCuts":4.6,"meanLinks":7.2,"meanLinkLength":24.2,"meanTraceLength":0,"usPerIter":33.6},
    "runs": [
-    {"seed":1,"cost":178,"area":108,"width":12,"height":9,"cuts":5,"links":7,"linkLength":25,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5250,"usPerIter":29.2},
-    {"seed":2,"cost":167,"area":108,"width":12,"height":9,"cuts":4,"links":6,"linkLength":21,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5683,"usPerIter":31.6},
-    {"seed":3,"cost":190,"area":112,"width":14,"height":8,"cuts":7,"links":8,"linkLength":24,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5446,"usPerIter":30.3},
-    {"seed":4,"cost":174,"area":108,"width":12,"height":9,"cuts":5,"links":7,"linkLength":21,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5309,"usPerIter":29.5},
-    {"seed":5,"cost":194,"area":121,"width":11,"height":11,"cuts":5,"links":8,"linkLength":23,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5936,"usPerIter":33}
+    {"seed":1,"cost":176,"area":117,"width":13,"height":9,"cuts":4,"links":6,"linkLength":21,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5752,"usPerIter":32},
+    {"seed":2,"cost":196,"area":120,"width":12,"height":10,"cuts":5,"links":8,"linkLength":26,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6403,"usPerIter":35.6},
+    {"seed":3,"cost":177,"area":108,"width":12,"height":9,"cuts":5,"links":7,"linkLength":24,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5656,"usPerIter":31.4},
+    {"seed":4,"cost":205,"area":130,"width":13,"height":10,"cuts":5,"links":8,"linkLength":25,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6101,"usPerIter":33.9},
+    {"seed":5,"cost":198,"area":130,"width":13,"height":10,"cuts":4,"links":7,"linkLength":25,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6331,"usPerIter":35.2}
    ]
   },
   "stripboard/astable": {
@@ -227,14 +227,14 @@
    "nets": 8,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"53f286b","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":148,"sdCost":8,"bestCost":138,"worstCost":160,"meanArea":102.8,"meanCuts":4.2,"meanLinks":4.6,"meanLinkLength":13.8,"meanTraceLength":0,"usPerIter":32.5},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":128.2,"sdCost":6.65,"bestCost":117,"worstCost":134,"meanArea":95.8,"meanCuts":3,"meanLinks":3.4,"meanLinkLength":9.4,"meanTraceLength":0,"usPerIter":31.9},
    "runs": [
-    {"seed":1,"cost":146,"area":99,"width":11,"height":9,"cuts":4,"links":5,"linkLength":14,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5364,"usPerIter":29.8},
-    {"seed":2,"cost":160,"area":108,"width":12,"height":9,"cuts":5,"links":5,"linkLength":17,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5585,"usPerIter":31},
-    {"seed":3,"cost":146,"area":110,"width":11,"height":10,"cuts":2,"links":4,"linkLength":12,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6733,"usPerIter":37.4},
-    {"seed":4,"cost":138,"area":99,"width":11,"height":9,"cuts":4,"links":4,"linkLength":11,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5769,"usPerIter":32.1},
-    {"seed":5,"cost":150,"area":98,"width":14,"height":7,"cuts":6,"links":5,"linkLength":15,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5808,"usPerIter":32.3}
+    {"seed":1,"cost":130,"area":100,"width":10,"height":10,"cuts":2,"links":3,"linkLength":11,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5622,"usPerIter":31.2},
+    {"seed":2,"cost":117,"area":88,"width":11,"height":8,"cuts":3,"links":3,"linkLength":8,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5575,"usPerIter":31},
+    {"seed":3,"cost":134,"area":99,"width":11,"height":9,"cuts":3,"links":4,"linkLength":9,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5766,"usPerIter":32},
+    {"seed":4,"cost":128,"area":96,"width":12,"height":8,"cuts":3,"links":3,"linkLength":11,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":5572,"usPerIter":31},
+    {"seed":5,"cost":132,"area":96,"width":12,"height":8,"cuts":4,"links":4,"linkLength":8,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6213,"usPerIter":34.5}
    ]
   },
   "stripboard/chaser": {
@@ -246,14 +246,14 @@
    "nets": 17,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"3af3dd6","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":614.2,"sdCost":15.96,"bestCost":599,"worstCost":632,"meanArea":377.4,"meanCuts":21,"meanLinks":22,"meanLinkLength":84.8,"meanTraceLength":0,"usPerIter":63.3},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":589,"sdCost":21.39,"bestCost":559,"worstCost":617,"meanArea":361,"meanCuts":22.2,"meanLinks":21.2,"meanLinkLength":77.6,"meanTraceLength":0,"usPerIter":70.9},
    "runs": [
-    {"seed":1,"cost":599,"area":374,"width":22,"height":17,"cuts":21,"links":21,"linkLength":78,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":11680,"usPerIter":64.9},
-    {"seed":2,"cost":604,"area":360,"width":18,"height":20,"cuts":21,"links":23,"linkLength":87,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":11908,"usPerIter":66.2},
-    {"seed":3,"cost":631,"area":414,"width":23,"height":18,"cuts":20,"links":20,"linkLength":77,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":11057,"usPerIter":61.4},
-    {"seed":4,"cost":632,"area":361,"width":19,"height":19,"cuts":22,"links":24,"linkLength":107,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":10919,"usPerIter":60.7},
-    {"seed":5,"cost":605,"area":378,"width":21,"height":18,"cuts":21,"links":22,"linkLength":75,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":11410,"usPerIter":63.4}
+    {"seed":1,"cost":617,"area":378,"width":27,"height":14,"cuts":25,"links":22,"linkLength":79,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13389,"usPerIter":74.4},
+    {"seed":2,"cost":598,"area":352,"width":22,"height":16,"cuts":24,"links":23,"linkLength":83,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13286,"usPerIter":73.8},
+    {"seed":3,"cost":581,"area":375,"width":25,"height":15,"cuts":21,"links":19,"linkLength":69,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":11804,"usPerIter":65.6},
+    {"seed":4,"cost":559,"area":340,"width":20,"height":17,"cuts":21,"links":21,"linkLength":72,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13013,"usPerIter":72.3},
+    {"seed":5,"cost":590,"area":360,"width":20,"height":18,"cuts":20,"links":21,"linkLength":85,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":12295,"usPerIter":68.3}
    ]
   },
   "stripboard/headphone-amp": {
@@ -265,14 +265,14 @@
    "nets": 18,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"3af3dd6","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":629.2,"sdCost":35.46,"bestCost":594,"worstCost":688,"meanArea":454.2,"meanCuts":11.4,"meanLinks":15.8,"meanLinkLength":73.2,"meanTraceLength":0,"usPerIter":75.2},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":608.4,"sdCost":34.43,"bestCost":567,"worstCost":648,"meanArea":448.8,"meanCuts":13.2,"meanLinks":15,"meanLinkLength":58.2,"meanTraceLength":0,"usPerIter":84},
    "runs": [
-    {"seed":1,"cost":629,"area":437,"width":19,"height":23,"cuts":12,"links":17,"linkLength":83,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13336,"usPerIter":74.1},
-    {"seed":2,"cost":623,"area":456,"width":19,"height":24,"cuts":10,"links":16,"linkLength":67,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13490,"usPerIter":74.9},
-    {"seed":3,"cost":612,"area":432,"width":18,"height":24,"cuts":10,"links":15,"linkLength":85,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":14671,"usPerIter":81.5},
-    {"seed":4,"cost":594,"area":440,"width":22,"height":20,"cuts":13,"links":15,"linkLength":53,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":13508,"usPerIter":75},
-    {"seed":5,"cost":688,"area":506,"width":23,"height":22,"cuts":12,"links":16,"linkLength":78,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":12678,"usPerIter":70.4}
+    {"seed":1,"cost":648,"area":480,"width":24,"height":20,"cuts":14,"links":16,"linkLength":60,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":15250,"usPerIter":84.7},
+    {"seed":2,"cost":609,"area":450,"width":25,"height":18,"cuts":16,"links":16,"linkLength":47,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":14386,"usPerIter":79.9},
+    {"seed":3,"cost":582,"area":414,"width":18,"height":23,"cuts":12,"links":16,"linkLength":64,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":15220,"usPerIter":84.6},
+    {"seed":4,"cost":567,"area":420,"width":20,"height":21,"cuts":12,"links":14,"linkLength":53,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":16058,"usPerIter":89.2},
+    {"seed":5,"cost":636,"area":480,"width":24,"height":20,"cuts":12,"links":13,"linkLength":67,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":14724,"usPerIter":81.8}
    ]
   },
   "stripboard/led": {
@@ -284,14 +284,14 @@
    "nets": 3,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"53f286b","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":16,"sdCost":0,"bestCost":16,"worstCost":16,"meanArea":14,"meanCuts":1,"meanLinks":0,"meanLinkLength":0,"meanTraceLength":0,"usPerIter":12.4},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":16,"sdCost":0,"bestCost":16,"worstCost":16,"meanArea":14,"meanCuts":1,"meanLinks":0,"meanLinkLength":0,"meanTraceLength":0,"usPerIter":12.3},
    "runs": [
-    {"seed":1,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2013,"usPerIter":11.2},
-    {"seed":2,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2654,"usPerIter":14.7},
-    {"seed":3,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2209,"usPerIter":12.3},
-    {"seed":4,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2349,"usPerIter":13},
-    {"seed":5,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":1973,"usPerIter":11}
+    {"seed":1,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2087,"usPerIter":11.6},
+    {"seed":2,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2373,"usPerIter":13.2},
+    {"seed":3,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2237,"usPerIter":12.4},
+    {"seed":4,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2234,"usPerIter":12.4},
+    {"seed":5,"cost":16,"area":14,"width":7,"height":2,"cuts":1,"links":0,"linkLength":0,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":2183,"usPerIter":12.1}
    ]
   },
   "stripboard/lm386": {
@@ -303,14 +303,14 @@
    "nets": 10,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"53f286b","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":221.8,"sdCost":26.45,"bestCost":179,"worstCost":250,"meanArea":139.6,"meanCuts":8.8,"meanLinks":9,"meanLinkLength":19.6,"meanTraceLength":0,"usPerIter":38.3},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":225.6,"sdCost":13.9,"bestCost":212,"worstCost":248,"meanArea":152,"meanCuts":8,"meanLinks":7.8,"meanLinkLength":18.6,"meanTraceLength":0,"usPerIter":41.5},
    "runs": [
-    {"seed":1,"cost":219,"area":132,"width":12,"height":11,"cuts":9,"links":10,"linkLength":19,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7158,"usPerIter":39.8},
-    {"seed":2,"cost":228,"area":140,"width":14,"height":10,"cuts":10,"links":10,"linkLength":18,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7390,"usPerIter":41.1},
-    {"seed":3,"cost":179,"area":120,"width":15,"height":8,"cuts":8,"links":6,"linkLength":13,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6907,"usPerIter":38.4},
-    {"seed":4,"cost":250,"area":156,"width":13,"height":12,"cuts":8,"links":10,"linkLength":28,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6363,"usPerIter":35.4},
-    {"seed":5,"cost":233,"area":150,"width":15,"height":10,"cuts":9,"links":9,"linkLength":20,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":6606,"usPerIter":36.7}
+    {"seed":1,"cost":229,"area":170,"width":17,"height":10,"cuts":6,"links":6,"linkLength":17,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7653,"usPerIter":42.5},
+    {"seed":2,"cost":212,"area":140,"width":14,"height":10,"cuts":8,"links":8,"linkLength":16,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7293,"usPerIter":40.5},
+    {"seed":3,"cost":219,"area":144,"width":12,"height":12,"cuts":6,"links":8,"linkLength":23,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7486,"usPerIter":41.6},
+    {"seed":4,"cost":220,"area":144,"width":18,"height":8,"cuts":10,"links":8,"linkLength":16,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7357,"usPerIter":40.9},
+    {"seed":5,"cost":248,"area":162,"width":18,"height":9,"cuts":10,"links":9,"linkLength":21,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7545,"usPerIter":41.9}
    ]
   },
   "stripboard/pedal": {
@@ -322,14 +322,14 @@
    "nets": 12,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"3af3dd6","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":298.6,"sdCost":7.96,"bestCost":291,"worstCost":310,"meanArea":212.8,"meanCuts":8.2,"meanLinks":8.8,"meanLinkLength":25.4,"meanTraceLength":0,"usPerIter":46.2},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":296.2,"sdCost":22.83,"bestCost":267,"worstCost":330,"meanArea":216,"meanCuts":7.8,"meanLinks":8.2,"meanLinkLength":23.6,"meanTraceLength":0,"usPerIter":50.6},
    "runs": [
-    {"seed":1,"cost":297,"area":208,"width":16,"height":13,"cuts":8,"links":9,"linkLength":28,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8424,"usPerIter":46.8},
-    {"seed":2,"cost":292,"area":210,"width":14,"height":15,"cuts":6,"links":9,"linkLength":25,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8149,"usPerIter":45.3},
-    {"seed":3,"cost":291,"area":210,"width":15,"height":14,"cuts":7,"links":9,"linkLength":22,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8874,"usPerIter":49.3},
-    {"seed":4,"cost":303,"area":220,"width":20,"height":11,"cuts":10,"links":8,"linkLength":23,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8422,"usPerIter":46.8},
-    {"seed":5,"cost":310,"area":216,"width":18,"height":12,"cuts":10,"links":9,"linkLength":29,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7669,"usPerIter":42.6}
+    {"seed":1,"cost":302,"area":224,"width":16,"height":14,"cuts":7,"links":8,"linkLength":24,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8983,"usPerIter":49.9},
+    {"seed":2,"cost":267,"area":190,"width":19,"height":10,"cuts":10,"links":8,"linkLength":17,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":9276,"usPerIter":51.5},
+    {"seed":3,"cost":330,"area":252,"width":18,"height":14,"cuts":7,"links":8,"linkLength":24,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":9124,"usPerIter":50.7},
+    {"seed":4,"cost":290,"area":204,"width":17,"height":12,"cuts":8,"links":8,"linkLength":30,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8874,"usPerIter":49.3},
+    {"seed":5,"cost":292,"area":210,"width":15,"height":14,"cuts":7,"links":9,"linkLength":23,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":9314,"usPerIter":51.7}
    ]
   },
   "stripboard/sallen-key": {
@@ -341,14 +341,14 @@
    "nets": 10,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"53f286b","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":290,"sdCost":30.92,"bestCost":264,"worstCost":343,"meanArea":189.6,"meanCuts":7.8,"meanLinks":10.4,"meanLinkLength":32.8,"meanTraceLength":0,"usPerIter":44},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":290.2,"sdCost":24.47,"bestCost":257,"worstCost":324,"meanArea":191.2,"meanCuts":8.4,"meanLinks":10.6,"meanLinkLength":29.2,"meanTraceLength":0,"usPerIter":48.8},
    "runs": [
-    {"seed":1,"cost":264,"area":168,"width":12,"height":14,"cuts":6,"links":10,"linkLength":34,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7316,"usPerIter":40.6},
-    {"seed":2,"cost":277,"area":170,"width":17,"height":10,"cuts":11,"links":11,"linkLength":30,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7883,"usPerIter":43.8},
-    {"seed":3,"cost":277,"area":182,"width":14,"height":13,"cuts":7,"links":10,"linkLength":31,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7842,"usPerIter":43.6},
-    {"seed":4,"cost":343,"area":224,"width":16,"height":14,"cuts":8,"links":12,"linkLength":43,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":7945,"usPerIter":44.1},
-    {"seed":5,"cost":289,"area":204,"width":17,"height":12,"cuts":7,"links":9,"linkLength":26,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8658,"usPerIter":48.1}
+    {"seed":1,"cost":280,"area":182,"width":13,"height":14,"cuts":8,"links":11,"linkLength":27,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8928,"usPerIter":49.6},
+    {"seed":2,"cost":295,"area":196,"width":14,"height":14,"cuts":7,"links":11,"linkLength":30,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8266,"usPerIter":45.9},
+    {"seed":3,"cost":324,"area":210,"width":15,"height":14,"cuts":8,"links":12,"linkLength":38,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8734,"usPerIter":48.5},
+    {"seed":4,"cost":257,"area":170,"width":17,"height":10,"cuts":10,"links":9,"linkLength":22,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":8737,"usPerIter":48.5},
+    {"seed":5,"cost":295,"area":198,"width":18,"height":11,"cuts":9,"links":10,"linkLength":29,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":9287,"usPerIter":51.6}
    ]
   },
   "stripboard/vu-meter": {
@@ -360,14 +360,14 @@
    "nets": 34,
    "config": {"iterations":60000,"restarts":3,"seeds":[1,2,3,4,5],"route":{"cutMode":"hole"}},
    "scoreWeights": {"unrouted":1000,"short":1000,"overlap":500,"bounds":1000,"area":1,"cut":2,"link":5,"linkLength":1,"trace":0.5,"paperTD":0},
-   "recorded": {"commit":"3af3dd6","date":"2026-12-03","cpu":"Intel(R) Xeon(R) Processor @ 2.10GHz","node":"v22.23.5"},
-   "summary": {"n":5,"clean":5,"meanCost":1948.4,"sdCost":102.32,"bestCost":1841,"worstCost":2060,"meanArea":1406.4,"meanCuts":43,"meanLinks":42.8,"meanLinkLength":242,"meanTraceLength":0,"usPerIter":141.6},
+   "recorded": {"commit":"2142d11","date":"2026-12-04","cpu":"Intel(R) Xeon(R) Processor @ 2.30GHz","node":"v22.23.5"},
+   "summary": {"n":5,"clean":5,"meanCost":1850,"sdCost":89.49,"bestCost":1730,"worstCost":1974,"meanArea":1290,"meanCuts":50.6,"meanLinks":48,"meanLinkLength":218.8,"meanTraceLength":0,"usPerIter":187.3},
    "runs": [
-    {"seed":1,"cost":1887,"area":1312,"width":41,"height":32,"cuts":47,"links":43,"linkLength":266,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":27001,"usPerIter":150},
-    {"seed":2,"cost":2056,"area":1554,"width":42,"height":37,"cuts":41,"links":42,"linkLength":210,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":25913,"usPerIter":144},
-    {"seed":3,"cost":1898,"area":1360,"width":40,"height":34,"cuts":44,"links":44,"linkLength":230,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":24940,"usPerIter":138.6},
-    {"seed":4,"cost":1841,"area":1258,"width":34,"height":37,"cuts":40,"links":43,"linkLength":288,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":26764,"usPerIter":148.7},
-    {"seed":5,"cost":2060,"area":1548,"width":43,"height":36,"cuts":43,"links":42,"linkLength":216,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":22821,"usPerIter":126.8}
+    {"seed":1,"cost":1730,"area":1240,"width":40,"height":31,"cuts":45,"links":42,"linkLength":190,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":34825,"usPerIter":193.5},
+    {"seed":2,"cost":1821,"area":1260,"width":42,"height":30,"cuts":54,"links":50,"linkLength":203,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":32363,"usPerIter":179.8},
+    {"seed":3,"cost":1839,"area":1295,"width":35,"height":37,"cuts":44,"links":47,"linkLength":221,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":33408,"usPerIter":185.6},
+    {"seed":4,"cost":1974,"area":1350,"width":45,"height":30,"cuts":56,"links":52,"linkLength":252,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":34290,"usPerIter":190.5},
+    {"seed":5,"cost":1886,"area":1305,"width":45,"height":29,"cuts":54,"links":49,"linkLength":228,"traceLength":0,"unrouted":0,"shorts":0,"overlaps":0,"outOfBounds":0,"clean":true,"ms":33709,"usPerIter":187.3}
    ]
   }
  }
